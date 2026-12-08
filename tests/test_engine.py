@@ -161,3 +161,20 @@ def test_load_panel_mixed_calendars(tmp_path):
     spy = p.subset(["SPY"])
     assert spy.close.index.dayofweek.max() <= 4 and spy.close.notna().all().all()
     assert np.allclose(spy.open["SPY"] / spy.close["SPY"], 1.0)  # OHLC rescaled by adj factor
+
+
+def test_survivorship_biased_universe_cannot_be_promoted():
+    pan = synthetic_panel(n_assets=12, n_days=2520, seed=7, edge={"kind": "momentum", "strength": 0.6})
+    ev = evaluate(_hyp("xs_momentum", {"lookback": [21, 63], "skip": [0], "top": [3], "rebalance": [5]},
+                       survivorship_biased=True), pan, "2020-06-01", 10, None, open_holdout=True)
+    assert ev.stage == "validated_wf_biased" and not ev.holdout
+
+
+def test_holdout_must_not_trail_benchmark():
+    pan = synthetic_panel(n_assets=12, n_days=2520, seed=7, edge={"kind": "momentum", "strength": 0.6})
+    hold = pan.returns.index >= "2020-06-01"
+    noise = np.random.default_rng(0).normal(0, 0.01, len(hold))
+    bench = pd.Series(np.where(hold, 0.01 + noise, 0.0), index=pan.returns.index)  # stellar benchmark in holdout only
+    ev = evaluate(_hyp("xs_momentum", {"lookback": [21, 63], "skip": [0], "top": [3], "rebalance": [5]}),
+                  pan, "2020-06-01", 10, None, benchmark=bench, open_holdout=True)
+    assert ev.stage in ("rejected_holdout", "rejected_validation"), ev.stage

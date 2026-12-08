@@ -50,6 +50,9 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
         regime_info["challenger_error"] = str(e)
     regime_info["current"] = str(labels.dropna().iloc[-1])
     bench = mpanel.returns[mkt]
+    benches = {"etf": bench, "stock": bench, "smallcap": bench}
+    if "BTC-USD" in have:  # crypto strategies must beat simply holding bitcoin
+        benches["crypto"] = panel.subset(["BTC-USD"]).returns["BTC-USD"]
 
     ran = []
     for h in registry.queue(hyps, state):
@@ -59,7 +62,7 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
             continue
         h = dict(h, universe_symbols=[s for s in h["universe_symbols"] if s in have])
         sr_var = float(np.var(state["trial_sr"])) if len(state["trial_sr"]) > 10 else None
-        b = None if h["asset_class"] == "crypto" else bench
+        b = benches.get(h["asset_class"])
         t1 = time.time()
         try:
             ev = evaluate(h, panel, holdout, state["total_trials"], sr_var, b,
@@ -90,7 +93,7 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
             p = registry.RES / "streams"
             p.mkdir(exist_ok=True)
             ev.wf_returns.rename("r").to_frame().to_parquet(p / f"{h['id']}.parquet")
-        if ev.stage.startswith("validated"):
+        if ev.stage in ("validated_wf", "validated_holdout"):
             for u in FOLLOWUP_MAP.get(h["universe"], []):
                 registry.register_followup(h, u, {x["id"] for x in hyps})
         if ev.stage == "validated_holdout":

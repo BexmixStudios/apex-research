@@ -55,7 +55,7 @@ CRITERIA = {
     # bootstrap downside
     "boot_cagr_p05": 0.0,
     # locked holdout
-    "holdout_sharpe": 0.3,
+    "holdout_sharpe": 0.3, "holdout_vs_bench": 0.3,  # may not trail the benchmark's Sharpe by more
 }
 
 
@@ -112,12 +112,15 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
     if srs[b]["sharpe"] < CRITERIA["screen_sharpe"]:
         ev.stage, ev.reasons = "rejected_screen", [f"best research Sharpe {srs[b]['sharpe']:.2f} < {CRITERIA['screen_sharpe']}"]
         return ev
-    if srs[b]["n_trades"] < CRITERIA["screen_min_trades"]:
-        ev.stage, ev.reasons = "rejected_screen", [f"only {srs[b]['n_trades']} trades"]
+    n_rebal = int((res[b].turnover > 0.005).sum())
+    ev.screen["n_rebalances"] = n_rebal
+    if n_rebal < CRITERIA["screen_min_trades"]:
+        ev.stage, ev.reasons = "rejected_screen", [f"only {n_rebal} rebalancing trades"]
         return ev
 
     # 2) WALK-FORWARD on research period
-    oos, chosen, R = walk_forward(research, hyp["strategy"], space, cost, fill=fill)
+    train_years = 3 if hyp.get("asset_class") == "crypto" else 5  # crypto history is short
+    oos, chosen, R = walk_forward(research, hyp["strategy"], space, cost, train_years=train_years, fill=fill)
     ev.wf_returns = oos
     if len(oos) < CRITERIA["wf_min_years"] * P * 0.95:
         ev.stage, ev.reasons = "rejected_wf", [f"walk-forward too short ({len(oos)} days)"]
@@ -158,6 +161,10 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
     if fails:
         ev.stage, ev.reasons = "rejected_validation", fails
         return ev
+    if hyp.get("survivorship_biased"):
+        ev.stage = "validated_wf_biased"
+        ev.reasons = ["survivorship-biased universe: needs point-in-time constituents before holdout/paper"]
+        return ev
     ev.stage = "validated_wf"
 
     # 4) LOCKED HOLDOUT (opened only when asked; each opening is logged by the caller)
@@ -167,9 +174,15 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
         r = _run(warm, hyp["strategy"], ev.best_params, cost, fill).returns.loc[holdout_start:]
         hm = stats.metrics(r, periods=P)
         hm["psr"] = stats.psr(r)
+        bm = stats.metrics(benchmark.reindex(r.index).fillna(0), periods=P) if benchmark is not None else None
+        if bm:
+            hm["benchmark_cagr"], hm["benchmark_sharpe"] = bm["cagr"], bm["sharpe"]
         ev.holdout = hm
         if hm["sharpe"] < CRITERIA["holdout_sharpe"]:
             ev.stage, ev.reasons = "rejected_holdout", [f"holdout Sharpe {hm['sharpe']:.2f}"]
+        elif bm and hm["sharpe"] < bm["sharpe"] - CRITERIA["holdout_vs_bench"]:
+            ev.stage, ev.reasons = "rejected_holdout", [
+                f"holdout Sharpe {hm['sharpe']:.2f} vs benchmark {bm['sharpe']:.2f} (CAGR {hm['cagr']:.1%} vs {bm['cagr']:.1%})"]
         else:
             ev.stage = "validated_holdout"  # eligible for paper trading
     return ev

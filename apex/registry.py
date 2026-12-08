@@ -24,7 +24,7 @@ STATE = RES / "state.json"
 
 RETEST_DAYS = 180
 TERMINAL = {"rejected_screen", "rejected_validation", "rejected_wf", "rejected_holdout", "retired"}
-STAGE_ORDER = ["registered", "rejected_screen", "rejected_wf", "rejected_validation", "validated_wf",
+STAGE_ORDER = ["registered", "rejected_screen", "rejected_wf", "rejected_validation", "validated_wf_biased", "validated_wf",
                "rejected_holdout", "validated_holdout", "paper_trading", "degraded", "retired"]
 
 
@@ -82,7 +82,7 @@ def priority(h: dict, state: dict) -> float:
         if st == "error" or (last and (date.today() - date.fromisoformat(last)).days >= RETEST_DAYS):
             return round(0.2 * h.get("prior", 0.2), 4)
         return 0.0
-    if st in ("validated_holdout", "paper_trading"):
+    if st in ("validated_holdout", "paper_trading", "validated_wf_biased"):
         return 0.0  # monitored by paper trading, not re-tested
     p = h.get("prior", 0.2)
     info = 4 * p * (1 - p)  # entropy-like: most informative when outcome is uncertain
@@ -121,3 +121,14 @@ def register_followup(parent: dict, universe: str, existing_ids: set) -> dict | 
     cur.append(h)
     auto.write_text(yaml.safe_dump(cur, sort_keys=False))
     return h
+
+
+def requeue(ids: list[str], reason: str):
+    """Send hypotheses back to the queue after an engine fix. History and trial counts are kept,
+    so the re-test is still penalized for every earlier trial."""
+    st = load_state()
+    for i in ids:
+        st["status"][i] = "registered"
+        st["promoted"].pop(i, None)
+        log_experiment({"hypothesis_id": i, "stage": "requeued", "reason": reason})
+    save_state(st)

@@ -16,7 +16,7 @@ def leaderboard() -> pd.DataFrame:
     if not registry.EXP.exists():
         return pd.DataFrame()
     rows = [json.loads(l) for l in registry.EXP.read_text().splitlines() if l.strip()]
-    rows = [r for r in rows if r.get("stage") != "error"]
+    rows = [r for r in rows if r.get("stage") not in ("error", "requeued")]
     latest = {}
     for r in rows:
         latest[r["hypothesis_id"]] = r  # most recent experiment per hypothesis
@@ -61,7 +61,7 @@ def write(state: dict, hyps: list, summary: dict):
     passed_screen = sum(v not in ("rejected_screen", "error") for v in state["status"].values())
     passed_oos = sum(v in ("validated_wf", "validated_holdout", "paper_trading", "rejected_holdout")
                      for v in state["status"].values())
-    validated = lb[lb.stage.isin(["validated_wf", "validated_holdout", "paper_trading"])] if not lb.empty else lb
+    validated = lb[lb.stage.isin(["validated_wf", "validated_holdout", "paper_trading"]) & ~lb.biased.fillna(False).astype(bool)] if not lb.empty else lb
     best = validated.sort_values("oos_sharpe", ascending=False).head(1) if not validated.empty else None
     best_screen = lb.sort_values("oos_cagr", ascending=False).head(1) if not lb.empty else None
 

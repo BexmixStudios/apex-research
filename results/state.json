@@ -95,50 +95,31 @@
  ],
  "status": {
   "H017": "rejected_validation",
-  "H018": "paper_trading",
+  "H018": "registered",
   "H001": "rejected_validation",
   "H014": "rejected_validation",
-  "H023": "rejected_screen",
-  "H024": "paper_trading",
+  "H023": "registered",
+  "H024": "registered",
   "H002": "rejected_validation",
   "H004": "rejected_validation",
   "H015": "rejected_validation",
   "H006": "rejected_validation",
-  "H020": "rejected_validation",
+  "H020": "registered",
   "H008": "rejected_screen",
   "H003": "rejected_validation",
   "H007": "rejected_validation",
   "H010": "rejected_validation",
   "H012": "rejected_validation",
   "H011": "rejected_validation",
-  "H019": "rejected_validation",
+  "H019": "registered",
   "H022": "rejected_validation",
   "H005": "rejected_screen",
   "H009": "rejected_validation",
-  "H021": "rejected_wf",
+  "H021": "registered",
   "H016": "rejected_validation",
   "H013": "rejected_screen"
  },
- "promoted": {
-  "H018": {
-   "params": {
-    "lookback": 126,
-    "vol_target": 0.5,
-    "long_only": true,
-    "rebalance": 7
-   },
-   "since": "2026-12-08"
-  },
-  "H024": {
-   "params": {
-    "lookback": 252,
-    "skip": 21,
-    "top": 5,
-    "rebalance": 21
-   },
-   "since": "2026-12-08"
-  }
- },
+ "promoted": {},
  "cycles": 1,
  "family_results": {
   "ensemble": {
