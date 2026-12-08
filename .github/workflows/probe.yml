@@ -1,0 +1,19 @@
+name: data-source-probe
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+concurrency: {group: research, cancel-in-progress: false}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python scripts/probe_sources.py
+      - run: |
+          python scripts/privacy_check.py
+          git config user.name "apex-research-bot"
+          git config user.email "apex-research-bot@users.noreply.github.com"
+          git add results/source_probe.json
+          git diff --cached --quiet || (git commit -m "data source probe" && git push)
