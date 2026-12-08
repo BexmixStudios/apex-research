@@ -1,0 +1,47 @@
+{
+ "binance_funding": {
+  "status": 451,
+  "error": ""
+ },
+ "bybit_funding": {
+  "status": 403,
+  "error": "Forbidden"
+ },
+ "okx_funding": {
+  "status": 200,
+  "bytes": 19646,
+  "items": 100
+ },
+ "bitmex_funding": {
+  "status": 403,
+  "error": "Forbidden"
+ },
+ "deribit_funding": {
+  "status": 200,
+  "bytes": 102167,
+  "items": 720
+ },
+ "hyperliquid_funding": {
+  "status": 200,
+  "bytes": 44817,
+  "items": 500
+ },
+ "sec_submissions": {
+  "status": 403,
+  "error": "Forbidden"
+ },
+ "yahoo_1h": {
+  "status": 200,
+  "bytes": 504731,
+  "bars": 5093
+ },
+ "yahoo_5m": {
+  "status": 200,
+  "bytes": 405105,
+  "bars": 4600
+ },
+ "yahoo_earnings": {
+  "status": 200,
+  "bytes": 6109
+ }
+}
