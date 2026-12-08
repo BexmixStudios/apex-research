@@ -474,7 +474,6 @@
   "rows": 3317,
   "ok": true,
   "issues": [
-   "1 OHLC inconsistencies repaired",
    "5 daily moves >50% flagged (check corporate actions)"
   ]
  }
