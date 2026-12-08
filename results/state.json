@@ -1,5 +1,5 @@
 {
- "total_trials": 81,
+ "total_trials": 102,
  "trial_sr": [
   0.028688982985230295,
   0.06794089445996204,
@@ -81,7 +81,28 @@
   0.00044073515372884285,
   -0.0063367007740177325,
   0.006722215295388612,
-  -0.003306329247636811
+  -0.003306329247636811,
+  0.06794089445996204,
+  0.060303468170564846,
+  0.0796600089824473,
+  0.05381709923161639,
+  0.06334044184251271,
+  0.03325774710425271,
+  0.030676749113099307,
+  0.05703798234235136,
+  0.05626898225021932,
+  0.06713121397560885,
+  0.05726687180133905,
+  0.058892221092758594,
+  0.052928586399297206,
+  0.05325146662076479,
+  0.05200155836979144,
+  0.06875737974524958,
+  0.06952626765523787,
+  0.011823835580768627,
+  0.007072296655074466,
+  0.026411107083825915,
+  0.00862282063758152
  ],
  "holdout_openings": [
   {
@@ -95,32 +116,33 @@
  ],
  "status": {
   "H017": "rejected_validation",
-  "H018": "registered",
+  "H018": "rejected_validation",
   "H001": "rejected_validation",
   "H014": "rejected_validation",
-  "H023": "registered",
-  "H024": "registered",
+  "H023": "rejected_validation",
+  "H024": "rejected_validation",
   "H002": "rejected_validation",
   "H004": "rejected_validation",
   "H015": "rejected_validation",
   "H006": "rejected_validation",
-  "H020": "registered",
+  "H020": "rejected_validation",
   "H008": "rejected_screen",
   "H003": "rejected_validation",
   "H007": "rejected_validation",
   "H010": "rejected_validation",
   "H012": "rejected_validation",
   "H011": "rejected_validation",
-  "H019": "registered",
+  "H019": "rejected_validation",
   "H022": "rejected_validation",
   "H005": "rejected_screen",
   "H009": "rejected_validation",
-  "H021": "registered",
+  "H021": "rejected_validation",
   "H016": "rejected_validation",
-  "H013": "rejected_screen"
+  "H013": "rejected_screen",
+  "H024-T-us_sectors": "rejected_validation"
  },
  "promoted": {},
- "cycles": 1,
+ "cycles": 2,
  "family_results": {
   "ensemble": {
    "pass": 0,
@@ -128,7 +150,7 @@
   },
   "crypto_time_series_momentum": {
    "pass": 1,
-   "fail": 0
+   "fail": 1
   },
   "time_series_momentum": {
    "pass": 0,
@@ -140,11 +162,11 @@
   },
   "leveraged_vol_target": {
    "pass": 0,
-   "fail": 1
+   "fail": 2
   },
   "stock_cross_sectional_momentum": {
    "pass": 1,
-   "fail": 0
+   "fail": 2
   },
   "cross_sectional_momentum": {
    "pass": 0,
@@ -164,7 +186,7 @@
   },
   "crypto_trend": {
    "pass": 0,
-   "fail": 1
+   "fail": 2
   },
   "pairs_trading": {
    "pass": 0,
@@ -188,7 +210,7 @@
   },
   "crypto_cross_sectional_momentum": {
    "pass": 0,
-   "fail": 1
+   "fail": 2
   },
   "leveraged_trend": {
    "pass": 0,
@@ -204,7 +226,7 @@
   },
   "crypto_mean_reversion": {
    "pass": 0,
-   "fail": 1
+   "fail": 2
   },
   "cross_asset_lead_lag": {
    "pass": 0,
@@ -235,6 +257,7 @@
   "H009": "2026-12-08",
   "H021": "2026-12-08",
   "H016": "2026-12-08",
-  "H013": "2026-12-08"
+  "H013": "2026-12-08",
+  "H024-T-us_sectors": "2026-12-08"
  }
 }
