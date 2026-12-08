@@ -1,0 +1,265 @@
+"""Strategy library. Every strategy: f(panel, **params) -> target weights (index=dates, cols=symbols).
+
+Weights at date t may use data up to and including the close of t only. The
+backtester applies them from t+1. Long/short weights are allowed when the
+hypothesis calls for it; the hypothesis registry records which.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+
+from ..data import Panel
+from ..regime import rule_regime
+
+REGISTRY: dict = {}
+
+
+def strategy(name):
+    def deco(f):
+        REGISTRY[name] = f
+        return f
+    return deco
+
+
+def _vol(panel: Panel, n=60):
+    return panel.returns.rolling(n, min_periods=n // 2).std() * np.sqrt(252)
+
+
+def _topk(score: pd.DataFrame, k: int, long_short: bool = False) -> pd.DataFrame:
+    rank = score.rank(axis=1, ascending=False)
+    n = score.notna().sum(axis=1)
+    w = (rank <= k).astype(float).div(k)
+    if long_short:
+        w = w - (rank > (n - k).values[:, None]).astype(float).div(k)
+    return w.where(score.notna(), 0.0)
+
+
+def _rebalance(w: pd.DataFrame, every: int) -> pd.DataFrame:
+    if every <= 1:
+        return w
+    mask = np.arange(len(w)) % every == 0
+    return w.where(pd.Series(mask, index=w.index), np.nan).ffill().fillna(0)
+
+
+# ---------------------------------------------------------------- directional
+@strategy("tsmom")
+def tsmom(panel, lookback=252, vol_target=0.15, long_only=True, rebalance=21):
+    sig = np.sign(panel.close.pct_change(lookback, fill_method=None))
+    if long_only:
+        sig = sig.clip(lower=0)
+    w = sig * (vol_target / _vol(panel)).clip(upper=2) / panel.close.shape[1]
+    return _rebalance(w.fillna(0), rebalance)
+
+
+@strategy("xs_momentum")
+def xs_momentum(panel, lookback=126, skip=21, top=3, rebalance=21, long_short=False):
+    score = panel.close.shift(skip) / panel.close.shift(lookback) - 1
+    return _rebalance(_topk(score, top, long_short), rebalance)
+
+
+@strategy("trend_ma")
+def trend_ma(panel, fast=50, slow=200, rebalance=5):
+    f, s = panel.close.rolling(fast).mean(), panel.close.rolling(slow).mean()
+    w = (f > s).astype(float).where(s.notna(), 0)
+    return _rebalance(w.div(w.shape[1]), rebalance)
+
+
+@strategy("mom_accel")
+def mom_accel(panel, short=63, long=126, top=3, rebalance=21):
+    m_s = panel.close.pct_change(short, fill_method=None)
+    m_l = panel.close.pct_change(long, fill_method=None)
+    score = (m_s - m_l * short / long).where(m_s > 0)  # accelerating and positive
+    return _rebalance(_topk(score, top), rebalance)
+
+
+@strategy("dual_momentum")
+def dual_momentum(panel, lookback=252, top=2, rebalance=21):
+    m = panel.close.pct_change(lookback, fill_method=None)
+    return _rebalance(_topk(m.where(m > 0), top), rebalance)
+
+
+@strategy("breakout")
+def breakout(panel, window=55, exit_window=20):
+    hi = panel.close.rolling(window).max().shift(1)
+    lo = panel.close.rolling(exit_window).min().shift(1)
+    state = pd.DataFrame(np.nan, index=panel.close.index, columns=panel.close.columns)
+    state[panel.close > hi] = 1.0
+    state[panel.close < lo] = 0.0
+    w = state.ffill().fillna(0)
+    return w.div(w.shape[1])
+
+
+# ----------------------------------------------------------------- reversion
+@strategy("mean_reversion")
+def mean_reversion(panel, lookback=5, z_entry=-1.5, trend_filter=200, hold=5):
+    r = panel.close.pct_change(lookback, fill_method=None)
+    z = (r - r.rolling(252).mean()) / r.rolling(252).std()
+    ok = panel.close > panel.close.rolling(trend_filter).mean() if trend_filter else True
+    entry = (z < z_entry) & ok
+    w = entry.astype(float).replace(0, np.nan).ffill(limit=hold - 1).fillna(0)
+    return w.div(w.shape[1] / 3).clip(upper=1 / 3)
+
+
+@strategy("rsi2")
+def rsi2(panel, n=2, entry=10, exit_=70, trend_filter=200):
+    d = panel.close.diff()
+    up = d.clip(lower=0).ewm(alpha=1 / n).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / n).mean()
+    rsi = 100 - 100 / (1 + up / dn.replace(0, np.nan))
+    ok = panel.close > panel.close.rolling(trend_filter).mean()
+    state = pd.DataFrame(np.nan, index=rsi.index, columns=rsi.columns)
+    state[(rsi < entry) & ok] = 1.0
+    state[rsi > exit_] = 0.0
+    w = state.ffill().fillna(0)
+    return w.div(w.shape[1] / 3).clip(upper=1 / 3)
+
+
+@strategy("pairs")
+def pairs(panel, window=120, z_entry=2.0, z_exit=0.5, max_pairs=3, min_corr=0.8):
+    """Rolling-hedge-ratio spread reversion on the most correlated pairs (chosen on trailing data)."""
+    lp = np.log(panel.close)
+    rets = panel.returns
+    cols = list(panel.close.columns)
+    w = pd.DataFrame(0.0, index=panel.close.index, columns=cols)
+    # pick pairs once per year using only the trailing year
+    years = sorted(set(panel.close.index.year))
+    for y in years[1:]:
+        hist = rets[rets.index.year == y - 1]
+        if len(hist) < 200:
+            continue
+        c = hist.corr().where(np.triu(np.ones((len(cols), len(cols)), bool), 1)).stack()
+        chosen = c[c > min_corr].sort_values(ascending=False).head(max_pairs).index
+        span = panel.close.index[panel.close.index.year == y]
+        for a, b in chosen:
+            beta = (lp[a].rolling(window).cov(lp[b]) / lp[b].rolling(window).var())
+            spread = lp[a] - beta * lp[b]
+            z = (spread - spread.rolling(window).mean()) / spread.rolling(window).std()
+            pos = pd.Series(np.nan, index=z.index)
+            pos[z > z_entry], pos[z < -z_entry] = -1.0, 1.0
+            pos[z.abs() < z_exit] = 0.0
+            pos = pos.ffill().fillna(0).loc[span]
+            scale = 1 / (2 * max_pairs)
+            w.loc[span, a] += pos * scale
+            w.loc[span, b] -= pos * beta.loc[span].clip(0, 3).fillna(1) * scale
+    return w
+
+
+# ---------------------------------------------------------------- volatility
+@strategy("vol_squeeze")
+def vol_squeeze(panel, window=20, pct=0.2, lookback=252, hold=10):
+    m, s = panel.close.rolling(window).mean(), panel.close.rolling(window).std()
+    width = (2 * s / m)
+    rank = width.rolling(lookback, min_periods=126).rank(pct=True)
+    squeezed = rank.shift(1) < pct
+    entry = squeezed & (panel.close > m + 2 * s)
+    w = entry.astype(float).replace(0, np.nan).ffill(limit=hold - 1).fillna(0)
+    return w.div(w.shape[1] / 3).clip(upper=1 / 3)
+
+
+@strategy("low_vol")
+def low_vol(panel, window=126, top=3, rebalance=21):
+    return _rebalance(_topk(-_vol(panel, window), top), rebalance)
+
+
+@strategy("vol_target_market")
+def vol_target_market(panel, target=0.15, window=20, asset=None):
+    a = asset or panel.close.columns[0]
+    v = panel.returns[a].rolling(window).std() * np.sqrt(252)
+    w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
+    w[a] = (target / v).clip(upper=1.0)
+    return w.fillna(0)
+
+
+# ------------------------------------------------------------ cross-asset
+@strategy("lead_lag")
+def lead_lag(panel, leader=None, lag=1, threshold=0.0):
+    """If the leader rose over the last `lag` days, hold the followers (tests slow diffusion)."""
+    lead = leader or panel.close.columns[0]
+    lr = panel.close[lead].pct_change(lag)
+    sig = (lr > threshold).astype(float)
+    followers = [c for c in panel.close.columns if c != lead]
+    w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
+    w[followers] = np.outer(sig.values, np.ones(len(followers))) / max(len(followers), 1)
+    return w
+
+
+# ------------------------------------------------------------------- regime
+@strategy("regime_adaptive")
+def regime_adaptive(panel, market=None, top=3, lookback=126):
+    """Momentum in calm uptrends, low-vol defensives in volatile uptrends, cash in downtrends."""
+    mkt = market or panel.close.columns[0]
+    lab = rule_regime(panel.close[mkt])
+    mom = _topk(panel.close.pct_change(lookback, fill_method=None), top)
+    lv = _topk(-_vol(panel, 63), top)
+    up_lo = pd.DataFrame(np.repeat((lab == "up_lovol").values[:, None], mom.shape[1], 1), mom.index, mom.columns)
+    up_hi = pd.DataFrame(np.repeat((lab == "up_hivol").values[:, None], lv.shape[1], 1), lv.index, lv.columns)
+    w = mom.where(up_lo, 0) + lv.where(up_hi, 0)
+    return _rebalance(w, 5)
+
+
+# ---------------------------------------------------------- machine learning
+def _features(panel: Panel) -> dict[str, pd.DataFrame]:
+    c, r = panel.close, panel.returns
+    f = {
+        "r1": r, "r5": c.pct_change(5, fill_method=None), "r21": c.pct_change(21, fill_method=None),
+        "r63": c.pct_change(63, fill_method=None), "r252": c.pct_change(252, fill_method=None),
+        "vol21": r.rolling(21).std(), "vol63": r.rolling(63).std(),
+        "dist_ma50": c / c.rolling(50).mean() - 1, "dist_ma200": c / c.rolling(200).mean() - 1,
+        "hi_dist": c / c.rolling(252).max() - 1,
+        "dv_z": (panel.dollar_volume / panel.dollar_volume.rolling(126).mean()) - 1,
+    }
+    # cross-sectional ranks remove market level effects
+    return {k: v.rank(axis=1, pct=True) for k, v in f.items()}
+
+
+@strategy("ml_classifier")
+def ml_classifier(panel, model="logit", horizon=5, top=3, refit=63, min_train=756, embargo=None):
+    """Walk-forward classifier predicting P(next-`horizon`-day return beats cross-sectional median).
+    Training labels end `horizon` + embargo days before the prediction date (purging)."""
+    embargo = horizon if embargo is None else embargo
+    feats = _features(panel)
+    names = list(feats)
+    fwd = panel.close.shift(-horizon) / panel.close - 1
+    y = fwd.gt(fwd.median(axis=1), axis=0).astype(float).where(fwd.notna())
+    stacked = pd.concat({k: v.stack(future_stack=True) for k, v in feats.items()}, axis=1)
+    stacked["y"] = y.stack(future_stack=True)
+    dates = panel.close.index
+    F = np.stack([feats[k].reindex(index=dates, columns=panel.close.columns).values for k in names], axis=2)
+    proba = pd.DataFrame(np.nan, index=dates, columns=panel.close.columns)
+    clf = None
+    for i in range(min_train, len(dates)):
+        if clf is None or (i - min_train) % refit == 0:
+            cutoff = dates[i - horizon - embargo]  # purge: labels must be fully known before i
+            tr = stacked.loc[:cutoff].dropna()
+            if len(tr) < 1000 or tr.y.nunique() < 2:
+                continue
+            clf = (LogisticRegression(C=0.1, max_iter=500) if model == "logit"
+                   else HistGradientBoostingClassifier(max_depth=3, max_iter=150, learning_rate=0.05))
+            clf.fit(tr[names].values, tr.y.values)
+        if clf is None:
+            continue
+        x = F[i]
+        ok = ~np.isnan(x).any(axis=1)
+        if ok.any():
+            proba.iloc[i, np.where(ok)[0]] = clf.predict_proba(x[ok])[:, 1]
+    return _rebalance(_topk(proba.where(proba > 0.5), top), horizon)
+
+
+@strategy("ensemble")
+def ensemble(panel, members=("tsmom", "xs_momentum", "trend_ma", "low_vol")):
+    ws = [REGISTRY[m](panel) for m in members]
+    w = sum(x.reindex_like(ws[0]).fillna(0) for x in ws) / len(ws)
+    return w
+
+
+@strategy("buy_hold")
+def buy_hold(panel, asset=None):
+    w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
+    if asset:
+        w[asset] = 1.0
+    else:
+        w[:] = 1.0 / w.shape[1]
+    return w.where(panel.close.notna(), 0.0)

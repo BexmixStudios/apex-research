@@ -1,0 +1,49 @@
+"""Command line: python -m apex.cli {data|cycle|report|queue|selftest}"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from . import registry
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser("apex")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("data", help="download + validate historical data")
+    d.add_argument("--universe", nargs="*")
+    d.add_argument("--no-refresh", action="store_true")
+    c = sub.add_parser("cycle", help="run one research cycle")
+    c.add_argument("--budget", type=float, default=1500)
+    c.add_argument("--max", type=int, default=12)
+    sub.add_parser("queue", help="show the research queue")
+    sub.add_parser("selftest", help="run the engine on synthetic markets with known answers")
+    a = ap.parse_args(argv)
+
+    if a.cmd == "data":
+        from .data import acquire
+        uni, _ = registry.load_config()
+        names = a.universe or list(uni["universes"])
+        syms = sorted({s for n in names for s in uni["universes"][n]["symbols"]})
+        reps = acquire(syms, uni["data_start"], refresh=not a.no_refresh)
+        out = [{"symbol": r.symbol, "rows": r.rows, "ok": r.ok, "issues": r.issues} for r in reps]
+        (registry.RES / "data_quality.json").write_text(json.dumps(out, indent=1))
+        bad = [r for r in out if not r["ok"]]
+        print(f"{len(out) - len(bad)}/{len(out)} symbols ok", *(f"  {b['symbol']}: {b['issues']}" for b in bad), sep="\n")
+    elif a.cmd == "cycle":
+        from .research import cycle
+        s = cycle(budget_s=a.budget, max_experiments=a.max)
+        print(json.dumps({k: s[k] for k in ("ran", "next_queue", "seconds")}, indent=1))
+    elif a.cmd == "queue":
+        _, hyps = registry.load_config()
+        st = registry.load_state()
+        for h in hyps:
+            print(f"{registry.priority(h, st):7.4f}  {h['id']:<22} {st['status'].get(h['id'], h.get('status', 'registered')):<20} {h['family']}")
+    elif a.cmd == "selftest":
+        import pytest
+        sys.exit(pytest.main(["-q", "tests"]))
+
+
+if __name__ == "__main__":
+    main()

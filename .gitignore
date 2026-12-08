@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/raw/
+# never commit private material (public repository)
+private/
+inputs/
+*.env
+.env*
+*.key
+*.pem
+credentials*.json

@@ -1,0 +1,63 @@
+name: research-cycle
+
+on:
+  schedule:
+    - cron: "17 22 * * 1-5"   # weekdays ~4:17 PM CT (after US close), daily research cycle
+    - cron: "43 14 * * 6"     # Saturday: long cycle (bigger time budget, includes crypto weekend data)
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: "time budget in seconds"
+        default: "1500"
+  push:
+    paths: ["apex/**", "config/**", "tests/**", "scripts/**", ".github/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research
+  cancel-in-progress: false   # never run two cycles at once (duplicate-process guard)
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: python scripts/privacy_check.py
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests
+
+  cycle:
+    needs: test               # a failing test suite blocks research (release gate)
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Restore price cache
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+      - name: Acquire + validate data
+        run: python -m apex.cli data
+      - name: Research cycle
+        run: |
+          BUDGET=${{ github.event.inputs.budget || '1500' }}
+          if [ "$(date -u +%u)" = "6" ]; then BUDGET=4500; fi
+          python -m apex.cli cycle --budget "$BUDGET" --max 40
+      - name: Commit results
+        run: |
+          python scripts/privacy_check.py
+          git config user.name "apex-research-bot"
+          git config user.email "apex-research-bot@users.noreply.github.com"
+          git add results
+          git diff --cached --quiet || git commit -m "research cycle $(date -u +%F)" && git push

@@ -1,0 +1,182 @@
+# Hypothesis registry: every hypothesis is registered here BEFORE it is tested.
+# prior: literature-based probability that a real, cost-surviving edge exists (0-1).
+# The scheduler ranks by expected information value (see apex/registry.py).
+# status "blocked_data" = needs data the free runner cannot get yet (intraday, earnings, order book).
+hypotheses:
+  - id: H001
+    family: time_series_momentum
+    statement: Assets with positive 12-month returns keep outperforming cash over the next month (Moskowitz-Ooi-Pedersen 2012).
+    strategy: tsmom
+    universe: global_assets
+    prior: 0.55
+    params: {lookback: [126, 252], vol_target: [0.15], long_only: [true, false], rebalance: [21]}
+  - id: H002
+    family: cross_sectional_momentum
+    statement: Top relative performers over 6-12 months (skipping the last month) beat the rest.
+    strategy: xs_momentum
+    universe: global_assets
+    prior: 0.45
+    params: {lookback: [126, 252], skip: [21], top: [3, 5], rebalance: [21]}
+  - id: H003
+    family: sector_rotation
+    statement: Sector ETFs with the strongest 3-6 month relative strength outperform the next month.
+    strategy: xs_momentum
+    universe: us_sectors
+    prior: 0.35
+    params: {lookback: [63, 126], skip: [0, 21], top: [3], rebalance: [21]}
+  - id: H004
+    family: trend_following
+    statement: Holding only assets above their long moving average reduces drawdowns without giving up most return.
+    strategy: trend_ma
+    universe: global_assets
+    prior: 0.45
+    params: {fast: [20, 50], slow: [150, 200], rebalance: [5]}
+  - id: H005
+    family: momentum_acceleration
+    statement: Assets whose 3-month momentum is accelerating relative to 6-month momentum outperform.
+    strategy: mom_accel
+    universe: us_sectors
+    prior: 0.25
+    params: {short: [42, 63], long: [126, 252], top: [3], rebalance: [21]}
+  - id: H006
+    family: mean_reversion
+    statement: Short-term oversold ETFs in long-term uptrends rebound over the next week (Connors-style).
+    strategy: rsi2
+    universe: us_sectors
+    prior: 0.4
+    params: {n: [2], entry: [5, 10], exit_: [60, 70], trend_filter: [200]}
+  - id: H007
+    family: mean_reversion
+    statement: 5-day return z-score below -1.5 in an uptrend predicts positive next-week returns.
+    strategy: mean_reversion
+    universe: global_assets
+    prior: 0.35
+    params: {lookback: [3, 5], z_entry: [-1.5, -2.0], trend_filter: [200], hold: [5]}
+  - id: H008
+    family: pairs_trading
+    statement: Spreads of highly correlated sector ETFs mean-revert after 2-sigma deviations.
+    strategy: pairs
+    universe: us_sectors
+    prior: 0.25
+    params: {window: [60, 120], z_entry: [2.0], z_exit: [0.5], max_pairs: [3], min_corr: [0.8]}
+  - id: H009
+    family: volatility_compression
+    statement: Breakouts after Bollinger-width compression continue for ~2 weeks.
+    strategy: vol_squeeze
+    universe: us_sectors
+    prior: 0.25
+    params: {window: [20], pct: [0.1, 0.2], hold: [10, 20]}
+  - id: H010
+    family: factor_low_volatility
+    statement: Low-volatility assets deliver higher risk-adjusted returns (low-vol anomaly).
+    strategy: low_vol
+    universe: us_sectors
+    prior: 0.35
+    params: {window: [63, 126], top: [3, 5], rebalance: [21]}
+  - id: H011
+    family: dual_momentum
+    statement: Absolute + relative momentum (Antonacci) beats buy-and-hold on a risk-adjusted basis.
+    strategy: dual_momentum
+    universe: global_assets
+    prior: 0.4
+    params: {lookback: [126, 252], top: [1, 2, 3], rebalance: [21]}
+  - id: H012
+    family: breakout
+    statement: Donchian channel breakouts (turtle-style) capture persistent trends across asset classes.
+    strategy: breakout
+    universe: global_assets
+    prior: 0.35
+    params: {window: [55, 100], exit_window: [20, 50]}
+  - id: H013
+    family: cross_asset_lead_lag
+    statement: Large-cap moves lead small caps and sectors by one day (slow information diffusion).
+    strategy: lead_lag
+    universe: us_sectors
+    prior: 0.15
+    params: {leader: [SPY], lag: [1, 3], threshold: [0.0, 0.005]}
+  - id: H014
+    family: adaptive_regime
+    statement: Switching between momentum, defensive low-vol and cash by trend/vol regime beats any single mode.
+    strategy: regime_adaptive
+    universe: us_sectors
+    prior: 0.3
+    params: {market: [SPY], top: [3], lookback: [63, 126]}
+  - id: H015
+    family: machine_learning_classification
+    statement: A regularized classifier on price/volume features ranks next-week relative returns better than chance (purged walk-forward).
+    strategy: ml_classifier
+    universe: us_sectors
+    prior: 0.2
+    params: {model: [logit], horizon: [5], top: [3], refit: [63]}
+  - id: H016
+    family: machine_learning_classification
+    statement: Gradient boosting captures nonlinear feature interactions that logistic regression misses.
+    strategy: ml_classifier
+    universe: us_sectors
+    prior: 0.15
+    params: {model: [gbm], horizon: [5, 21], top: [3], refit: [126]}
+  - id: H017
+    family: ensemble
+    statement: An equal blend of trend, momentum and low-vol signals is more robust than any member.
+    strategy: ensemble
+    universe: global_assets
+    prior: 0.4
+    params: {}
+  - id: H018
+    family: crypto_time_series_momentum
+    statement: Crypto trends persist (strong TSMOM in crypto, Liu-Tsyvinski 2021) even after Robinhood spreads.
+    strategy: tsmom
+    universe: crypto
+    prior: 0.45
+    params: {lookback: [21, 63, 126], vol_target: [0.5], long_only: [true], rebalance: [7]}
+  - id: H019
+    family: crypto_cross_sectional_momentum
+    statement: The strongest coins over 1-4 weeks keep outperforming the next week.
+    strategy: xs_momentum
+    universe: crypto
+    prior: 0.3
+    params: {lookback: [7, 28], skip: [0], top: [2, 3], rebalance: [7]}
+  - id: H020
+    family: crypto_trend
+    statement: Holding BTC/ETH only above their 50/100-day average avoids most crypto drawdowns.
+    strategy: trend_ma
+    universe: crypto
+    prior: 0.4
+    params: {fast: [10, 20], slow: [50, 100], rebalance: [1]}
+  - id: H021
+    family: crypto_mean_reversion
+    statement: Sharp multi-day crypto selloffs in uptrends reverse within a week.
+    strategy: rsi2
+    universe: crypto
+    prior: 0.25
+    params: {n: [2, 3], entry: [10, 20], exit_: [70], trend_filter: [100]}
+  - id: H022
+    family: leveraged_trend
+    statement: Holding 3x ETFs only in low-volatility uptrends captures leverage upside while avoiding decay-driven crashes.
+    strategy: trend_ma
+    universe: leveraged
+    prior: 0.3
+    params: {fast: [20, 50], slow: [150, 200], rebalance: [1]}
+  - id: H023
+    family: leveraged_vol_target
+    statement: Volatility-targeted exposure to a 3x Nasdaq ETF improves its return per unit of risk.
+    strategy: vol_target_market
+    universe: leveraged
+    prior: 0.3
+    params: {target: [0.3, 0.45], window: [20], asset: [TQQQ]}
+  - id: H024
+    family: stock_cross_sectional_momentum
+    statement: Mega-cap momentum (6-12m, skip 1m) persists. SURVIVORSHIP-BIASED universe, exploratory only.
+    strategy: xs_momentum
+    universe: megacap_stocks
+    prior: 0.3
+    params: {lookback: [126, 252], skip: [21], top: [5], rebalance: [21]}
+  # --- registered, waiting for data the free runner cannot fetch yet
+  - {id: H101, family: post_earnings_drift, statement: "Stocks keep drifting in the direction of earnings surprises (PEAD).", strategy: null, universe: megacap_stocks, prior: 0.35, status: blocked_data, blocker: "needs point-in-time earnings surprise data"}
+  - {id: H102, family: opening_range, statement: "Opening-range breakouts on high relative volume continue intraday.", strategy: null, universe: us_sectors, prior: 0.2, status: blocked_data, blocker: "needs 1-5 min intraday bars (Robinhood historicals via a Claude task, or Alpaca free data)"}
+  - {id: H103, family: gap_continuation_reversal, statement: "Opening gaps >2% without news reverse; gaps with news continue.", strategy: null, universe: megacap_stocks, prior: 0.25, status: blocked_data, blocker: "needs intraday bars + news timestamps; engine needs open->close fills"}
+  - {id: H104, family: intraday_seasonality, statement: "Last-half-hour return is predicted by first-half-hour return (Gao et al. 2018).", strategy: null, universe: us_sectors, prior: 0.3, status: blocked_data, blocker: "needs 30-min bars"}
+  - {id: H105, family: market_microstructure, statement: "Order-book imbalance predicts short-horizon returns.", strategy: null, universe: megacap_stocks, prior: 0.1, status: blocked_data, blocker: "needs level-2 data; also unexploitable at retail latency"}
+  - {id: H106, family: crypto_funding_rates, statement: "Extreme perpetual funding rates predict spot reversals.", strategy: null, universe: crypto, prior: 0.25, status: blocked_data, blocker: "needs exchange funding-rate history (Binance/Bybit APIs, reachable from Actions)"}
+  - {id: H107, family: index_rebalancing, statement: "Index additions/deletions show predictable pre/post-event drift.", strategy: null, universe: megacap_stocks, prior: 0.2, status: blocked_data, blocker: "needs announcement/effective dates"}
+  - {id: H108, family: statistical_arbitrage_factor_residuals, statement: "Residuals from a sector+market factor model mean-revert (Avellaneda-Lee 2010).", strategy: null, universe: megacap_stocks, prior: 0.25, status: blocked_data, blocker: "needs survivorship-free 300+ stock universe"}

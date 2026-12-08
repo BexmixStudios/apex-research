@@ -1,0 +1,24 @@
+# Research universes. ETFs are used first because they avoid single-stock
+# survivorship bias (no delisted constituents missing). Single-stock universes
+# are point-in-time lists of today's names and ARE survivorship-biased; results
+# on them are flagged and need a point-in-time constituent source before promotion.
+holdout_start: "2023-01-01"   # locked out-of-sample period, never used for selection
+data_start: "2000-01-01"
+
+universes:
+  global_assets:   # cross-asset trend / momentum / risk parity
+    asset_class: etf
+    symbols: [SPY, QQQ, IWM, EFA, EEM, TLT, IEF, SHY, LQD, HYG, GLD, SLV, DBC, USO, VNQ, UUP]
+  us_sectors:      # sector rotation / relative strength / pairs
+    asset_class: etf
+    symbols: [SPY, XLK, XLF, XLE, XLV, XLY, XLP, XLI, XLB, XLU, XLRE, XLC, SMH, XBI, KRE, ITB]
+  leveraged:       # high-volatility vehicles: tests whether edges survive decay and costs
+    asset_class: etf
+    symbols: [QQQ, TQQQ, SPY, SPXL, SOXL, TMF, UPRO]
+  crypto:
+    asset_class: crypto
+    symbols: [BTC-USD, ETH-USD, SOL-USD, XRP-USD, ADA-USD, DOGE-USD, LTC-USD, AVAX-USD, LINK-USD, BCH-USD]
+  megacap_stocks:  # SURVIVORSHIP-BIASED (current constituents)
+    asset_class: stock
+    survivorship_biased: true
+    symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AVGO, JPM, V, UNH, XOM, LLY, JNJ, WMT, PG, MA, HD, COST, NFLX, AMD, CRM, ORCL, ADBE, KO, PEP, BAC, CVX, MRK, ABBV]
