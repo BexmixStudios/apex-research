@@ -1,0 +1,17 @@
+- family: stock_cross_sectional_momentum
+  strategy: xs_momentum
+  params:
+    lookback:
+    - 126
+    - 252
+    skip:
+    - 21
+    top:
+    - 5
+    rebalance:
+    - 21
+  prior: 0.3
+  id: H024-T-us_sectors
+  universe: us_sectors
+  parent: H024
+  statement: Replication of H024 in us_sectors

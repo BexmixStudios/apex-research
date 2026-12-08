@@ -1,0 +1,11 @@
+{
+ "as_of": "2026-12-08",
+ "label": "SIMULATED target weights",
+ "weights": {
+  "UNH": 0.2,
+  "XOM": 0.2,
+  "AMD": 0.2,
+  "CVX": 0.2,
+  "MRK": 0.2
+ }
+}
