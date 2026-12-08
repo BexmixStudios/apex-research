@@ -59,18 +59,18 @@ CRITERIA = {
 }
 
 
-def _run(panel, strat, params, cost, fill):
+def _run(panel, strat, params, cost, fill, session="close_to_close"):
     w = REGISTRY[strat](panel, **params)
-    return run(panel, w, cost, name=strat, params=params, fill=fill)
+    return run(panel, w, cost, name=strat, params=params, fill=fill, session=session)
 
 
 def walk_forward(panel: Panel, strat: str, space: dict, cost: CostModel, train_years=5, test_years=1,
-                 fill="close", objective="sharpe") -> tuple[pd.Series, list[dict], pd.DataFrame]:
+                 fill="close", objective="sharpe", session="close_to_close") -> tuple[pd.Series, list[dict], pd.DataFrame]:
     """Anchored-start rolling walk-forward. For each test year, pick params by train-window
     objective, then record the test-window returns. Full-history signals are computed once per
     param set (strategies are causal), so selection uses only train-window returns."""
     params_list = grid(space)
-    full = {i: _run(panel, strat, p, cost, fill).returns for i, p in enumerate(params_list)}
+    full = {i: _run(panel, strat, p, cost, fill, session).returns for i, p in enumerate(params_list)}
     R = pd.DataFrame(full).fillna(0)
     idx = R.index
     start = idx[0] + pd.DateOffset(years=train_years)
@@ -96,6 +96,7 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
     ev = Evaluation(hyp["id"])
     cost = CostModel.for_asset(hyp.get("asset_class", "etf"), hyp.get("capital", 10_000))
     fill = hyp.get("fill", "close")
+    session = hyp.get("session", "close_to_close")
     P = 365 if hyp.get("asset_class") == "crypto" else 252
     uni = panel.subset(hyp["universe_symbols"]) if hyp.get("universe_symbols") else panel
     research = uni.slice(end=pd.Timestamp(holdout_start) - pd.Timedelta(days=1))
@@ -104,7 +105,7 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
     ev.n_trials = len(plist)
 
     # 1) SCREEN: cheapest test, research period, best of grid (penalized later by DSR)
-    res = [_run(research, hyp["strategy"], p, cost, fill) for p in plist]
+    res = [_run(research, hyp["strategy"], p, cost, fill, session) for p in plist]
     srs = [stats.metrics(r.returns, r.trades, P) for r in res]
     ev.trial_sr = [s["sharpe"] / math.sqrt(P) for s in srs]
     b = int(np.argmax([s["sharpe"] for s in srs]))
@@ -119,8 +120,9 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
         return ev
 
     # 2) WALK-FORWARD on research period
-    train_years = 3 if hyp.get("asset_class") == "crypto" else 5  # crypto history is short
-    oos, chosen, R = walk_forward(research, hyp["strategy"], space, cost, train_years=train_years, fill=fill)
+    train_years = hyp.get("train_years", 3 if hyp.get("asset_class") == "crypto" else 5)  # pre-registered
+    oos, chosen, R = walk_forward(research, hyp["strategy"], space, cost, train_years=train_years, fill=fill,
+                                  session=session)
     ev.wf_returns = oos
     if len(oos) < CRITERIA["wf_min_years"] * P * 0.95:
         ev.stage, ev.reasons = "rejected_wf", [f"walk-forward too short ({len(oos)} days)"]
@@ -171,7 +173,7 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
     if open_holdout:
         ho = uni.slice(start=holdout_start)
         warm = uni.slice(start=pd.Timestamp(holdout_start) - pd.DateOffset(years=2))
-        r = _run(warm, hyp["strategy"], ev.best_params, cost, fill).returns.loc[holdout_start:]
+        r = _run(warm, hyp["strategy"], ev.best_params, cost, fill, session).returns.loc[holdout_start:]
         hm = stats.metrics(r, periods=P)
         hm["psr"] = stats.psr(r)
         bm = stats.metrics(benchmark.reindex(r.index).fillna(0), periods=P) if benchmark is not None else None

@@ -28,10 +28,8 @@ def update(name: str, hyp: dict, params: dict, panel: Panel, since: str) -> pd.S
     uni = panel.subset(hyp["universe_symbols"]) if hyp.get("universe_symbols") else panel
     w = REGISTRY[hyp["strategy"]](uni, **params).reindex(uni.close.index).fillna(0)
     cost = CostModel.for_asset(hyp.get("asset_class", "etf"))
-    held = w.shift(1).fillna(0)
-    gross = (held * uni.returns.fillna(0)).sum(axis=1)
-    c = cost.cost_rate((w - w.shift(1).fillna(0)).abs(), uni.dollar_volume).sum(axis=1).shift(1).fillna(0)
-    fwd = (gross - c).loc[since:]
+    from .backtest import run
+    fwd = run(uni, w, cost, session=hyp.get("session", "close_to_close")).returns.loc[since:]
     rec = pd.DataFrame({"date": fwd.index.strftime("%Y-%m-%d"), "net_return": fwd.values,
                         "label": "SIMULATED"})
     rec.to_csv(PAPER / f"{name}.csv", index=False)

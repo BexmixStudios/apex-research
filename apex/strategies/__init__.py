@@ -263,3 +263,65 @@ def buy_hold(panel, asset=None):
     else:
         w[:] = 1.0 / w.shape[1]
     return w.where(panel.close.notna(), 0.0)
+
+
+# --------------------------------------------- session strategies (open->close, close->open)
+# Run with hypothesis field `session`. For open_to_close, weights at row t may use the OPEN of t
+# but nothing later from day t (enforced by test_intraday_causality).
+@strategy("gap_fade")
+def gap_fade(panel, min_gap=0.01, max_gap=0.06, trend_filter=200, direction="reversal", top=3):
+    """Gap reversal (fade) or continuation, entered at the open, exited at the close."""
+    prev = panel.close.shift(1)
+    gap = panel.open / prev - 1
+    ok = (prev > prev.rolling(trend_filter).mean()) if trend_filter else pd.DataFrame(True, prev.index, prev.columns)
+    if direction == "reversal":      # buy down-gaps in uptrends
+        sel = (gap < -min_gap) & (gap > -max_gap) & ok
+        score = -gap
+    else:                            # buy up-gaps (continuation)
+        sel = (gap > min_gap) & (gap < max_gap) & ok
+        score = gap
+    return _topk(score.where(sel), top)
+
+
+@strategy("overnight")
+def overnight(panel, trend_filter=0, top=0):
+    """Hold close->open only (tests the overnight-return anomaly)."""
+    c = panel.close
+    w = pd.DataFrame(1.0, index=c.index, columns=c.columns).where(c.notna(), 0)
+    if trend_filter:
+        w = w.where(c > c.rolling(trend_filter).mean(), 0)
+    if top:
+        return _topk(c.pct_change(126, fill_method=None).where(w > 0), top)
+    return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0)
+
+
+# ------------------------------------------------------------ funding rates (crypto perps)
+def _funding_z(panel, window):
+    f = panel.meta.get("funding", {})
+    cols = {c: f[c].reindex(panel.close.index).ffill(limit=2) for c in panel.close.columns if c in f}
+    if not cols:
+        return pd.DataFrame(np.nan, index=panel.close.index, columns=panel.close.columns)
+    fd = pd.DataFrame(cols).reindex(columns=panel.close.columns)
+    m, sd = fd.rolling(window, min_periods=window // 2).mean(), fd.rolling(window, min_periods=window // 2).std()
+    return (fd - m) / sd
+
+
+@strategy("funding_filter")
+def funding_filter(panel, z_window=90, z_exit=1.5, trend=0):
+    """Hold coins unless perpetual funding is extremely high (crowded, overheated longs)."""
+    z = _funding_z(panel, z_window)
+    w = (z < z_exit).astype(float).where(z.notna(), 0)
+    if trend:
+        w = w.where(panel.close > panel.close.rolling(trend).mean(), 0)
+    n = z.notna().sum(axis=1).replace(0, np.nan)
+    return w.div(n, axis=0).fillna(0)
+
+
+@strategy("funding_contrarian")
+def funding_contrarian(panel, z_window=90, z_entry=-1.5, hold=10):
+    """Buy after extremely negative funding (crowded shorts), hold `hold` days."""
+    z = _funding_z(panel, z_window)
+    entry = (z < z_entry)
+    w = entry.astype(float).replace(0, np.nan).ffill(limit=hold - 1).fillna(0)
+    n = z.notna().sum(axis=1).replace(0, np.nan)
+    return w.div(n, axis=0).fillna(0)

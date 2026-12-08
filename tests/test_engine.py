@@ -178,3 +178,59 @@ def test_holdout_must_not_trail_benchmark():
     ev = evaluate(_hyp("xs_momentum", {"lookback": [21, 63], "skip": [0], "top": [3], "rebalance": [5]}),
                   pan, "2020-06-01", 10, None, benchmark=bench, open_holdout=True)
     assert ev.stage in ("rejected_holdout", "rejected_validation"), ev.stage
+
+
+def test_intraday_causality_gap_strategies():
+    """open_to_close strategies may see the open of day t, never its close/high/low/volume."""
+    pan = synthetic_panel(n_assets=8, n_days=900, seed=4)
+    k = 700
+    rng = np.random.default_rng(1)
+    p2 = {}
+    for name in ("close", "high", "low", "volume"):
+        df = getattr(pan, name).copy()
+        df.iloc[k:] = df.iloc[k:].values * rng.uniform(0.5, 1.5, df.iloc[k:].shape)
+        p2[name] = df
+    o = pan.open.copy()
+    o.iloc[k + 1:] = o.iloc[k + 1:].values * rng.uniform(0.5, 1.5, o.iloc[k + 1:].shape)
+    p2["open"] = o
+    scrambled = Panel(**p2, meta=pan.meta)
+    for name, kw in (("gap_fade", {"direction": "reversal"}), ("gap_fade", {"direction": "continuation"})):
+        a = REGISTRY[name](pan, **kw).iloc[:k + 1].fillna(0).values
+        b = REGISTRY[name](scrambled, **kw).iloc[:k + 1].fillna(0).values
+        assert np.allclose(a, b), f"{name} {kw} uses same-day information beyond the open"
+
+
+def test_session_decomposition():
+    """Buy-and-hold: overnight + intraday returns compound to close-to-close (no costs)."""
+    pan = synthetic_panel(n_assets=4, n_days=500, seed=5)
+    w = pd.DataFrame(0.25, index=pan.close.index, columns=pan.close.columns)
+    free = backtest.CostModel(half_spread_bps=0, impact_coef=0, max_participation=1e9)
+    cc = backtest.run(pan, w, free).returns
+    oc = backtest.run(pan, w, free, session="open_to_close").returns
+    co = backtest.run(pan, w, free, session="close_to_open").returns
+    idx = cc.index.intersection(oc.index).intersection(co.index)[5:]
+    per_asset = (pan.close / pan.close.shift(1)).loc[idx]
+    approx = (co.loc[idx] + oc.loc[idx])
+    assert np.corrcoef(approx, cc.loc[idx])[0, 1] > 0.99
+    # intraday round trips pay costs twice per day
+    costly = backtest.run(pan, w, backtest.CostModel(half_spread_bps=5, impact_coef=0, max_participation=1e9),
+                          session="open_to_close").returns
+    assert abs((oc - costly).loc[idx].mean() - 2 * 5e-4) < 1e-6
+
+
+def test_funding_strategies_causal_and_active():
+    pan = synthetic_panel(n_assets=2, n_days=900, seed=6)
+    for n in ("close", "open", "high", "low", "volume"):
+        getattr(pan, n).columns = ["BTC-USD", "ETH-USD"]
+    rng = np.random.default_rng(2)
+    fund = {c: pd.Series(rng.normal(0.0003, 0.0004, 900), index=pan.close.index) for c in ("BTC-USD", "ETH-USD")}
+    pan.meta["funding"] = fund
+    k = 700
+    fut = {c: s.copy() for c, s in fund.items()}
+    for s in fut.values():
+        s.iloc[k:] = rng.normal(0.01, 0.01, 900 - k)
+    pan2 = Panel(pan.close, pan.open, pan.high, pan.low, pan.volume, dict(pan.meta, funding=fut))
+    for name, kw in (("funding_filter", {}), ("funding_contrarian", {"z_entry": -1.0})):
+        w1, w2 = REGISTRY[name](pan, **kw), REGISTRY[name](pan2, **kw)
+        assert np.allclose(w1.iloc[:k].values, w2.iloc[:k].values), name
+        assert w1.abs().sum().sum() > 0, f"{name} never trades"

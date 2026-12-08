@@ -69,7 +69,16 @@ class Result:
 
 
 def run(panel: Panel, weights: pd.DataFrame, cost: CostModel | None = None, name: str = "strategy",
-        params: dict | None = None, max_gross: float = 1.0, fill: str = "close") -> Result:
+        params: dict | None = None, max_gross: float = 1.0, fill: str = "close",
+        session: str = "close_to_close") -> Result:
+    """session:
+    close_to_close  weights from data through close t, held from t+1 (default)
+    open_to_close   weights at row t may use data through the OPEN of t only; bought at the open,
+                    sold at the close of t (intraday round trip, no overnight risk)
+    close_to_open   weights from data through close t, held overnight to the open of t+1
+    """
+    if session != "close_to_close":
+        return _run_intraday(panel, weights, cost or CostModel(), name, params, max_gross, session)
     cost = cost or CostModel()
     w = weights.reindex(panel.close.index).reindex(columns=panel.close.columns).fillna(0.0)
     gross_exp = w.abs().sum(axis=1)
@@ -96,6 +105,35 @@ def run(panel: Panel, weights: pd.DataFrame, cost: CostModel | None = None, name
     net, gross_r = net.loc[first:], gross_r.loc[first:]
     trades = _trade_returns(held.loc[first:], panel.returns.loc[first:].fillna(0))
     return Result(name, net, gross_r, held.loc[first:], turn_df.sum(axis=1).loc[first:],
+                  c.loc[first:], trades, params or {})
+
+
+def _run_intraday(panel, weights, cost, name, params, max_gross, session) -> Result:
+    w = weights.reindex(panel.close.index).reindex(columns=panel.close.columns).fillna(0.0)
+    scale = (max_gross / w.abs().sum(axis=1)).clip(upper=1.0).fillna(1.0)
+    w = w.mul(scale, axis=0)
+    dv = panel.dollar_volume.shift(1)  # liquidity known before the session
+    cap = (cost.max_participation * dv / cost.capital).reindex_like(w)  # must exit same session
+    w = w.clip(lower=-cap.fillna(0), upper=cap.fillna(0))
+    if session == "open_to_close":
+        held = w
+        r = (panel.close / panel.open - 1)
+    elif session == "close_to_open":
+        held = w.shift(1).fillna(0.0)
+        r = (panel.open / panel.close.shift(1) - 1)
+    else:
+        raise ValueError(session)
+    r = r.where(np.isfinite(r), 0).fillna(0)
+    gross = (held * r).sum(axis=1)
+    # every position is a round trip inside the window: pay entry + exit
+    c = 2 * cost.cost_rate(held.abs(), dv).sum(axis=1)
+    borrow = held.clip(upper=0).abs().sum(axis=1) * cost.short_borrow_bps_yr / 1e4 / 252
+    net = gross - c - borrow
+    active = held.abs().sum(axis=1)
+    first = active.gt(0).idxmax() if active.sum() > 0 else held.index[0]
+    trades = (held * r).stack()
+    trades = trades[held.stack() != 0].reset_index(drop=True)
+    return Result(name, net.loc[first:], gross.loc[first:], held.loc[first:], (2 * active).loc[first:],
                   c.loc[first:], trades, params or {})
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 (2026-12-08)
+- Session engine: `open_to_close` (enter at the open, exit at the close; round-trip costs) and
+  `close_to_open` (overnight only). Tested for same-day causality and session decomposition.
+- New strategies: gap reversal/continuation, overnight drift, crypto funding filter and funding contrarian.
+- Data probe from the runner: Deribit and Hyperliquid funding history reachable; Binance (451), Bybit, BitMEX
+  and SEC EDGAR (403) blocked. Yahoo serves 2 years of hourly and 60 days of 5-minute bars.
+- Daily Deribit BTC/ETH funding download; 5-minute bar archive for 14 liquid ETFs (committed under data/intraday).
+- Unblocked H103 (gaps), H106 (funding), added H109 (overnight). H101/H107 stay blocked (SEC needs a contact email).
+
 ## 0.1.1 (2026-12-08)
 Fixes found by reviewing the first real-data cycle:
 - Crypto strategies are now tested against holding BTC (SPA test and holdout), not against nothing.

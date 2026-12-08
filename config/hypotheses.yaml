@@ -172,11 +172,58 @@ hypotheses:
     prior: 0.3
     params: {lookback: [126, 252], skip: [21], top: [5], rebalance: [21]}
   # --- registered, waiting for data the free runner cannot fetch yet
-  - {id: H101, family: post_earnings_drift, statement: "Stocks keep drifting in the direction of earnings surprises (PEAD).", strategy: null, universe: megacap_stocks, prior: 0.35, status: blocked_data, blocker: "needs point-in-time earnings surprise data"}
-  - {id: H102, family: opening_range, statement: "Opening-range breakouts on high relative volume continue intraday.", strategy: null, universe: us_sectors, prior: 0.2, status: blocked_data, blocker: "needs 1-5 min intraday bars (Robinhood historicals via a Claude task, or Alpaca free data)"}
-  - {id: H103, family: gap_continuation_reversal, statement: "Opening gaps >2% without news reverse; gaps with news continue.", strategy: null, universe: megacap_stocks, prior: 0.25, status: blocked_data, blocker: "needs intraday bars + news timestamps; engine needs open->close fills"}
-  - {id: H104, family: intraday_seasonality, statement: "Last-half-hour return is predicted by first-half-hour return (Gao et al. 2018).", strategy: null, universe: us_sectors, prior: 0.3, status: blocked_data, blocker: "needs 30-min bars"}
   - {id: H105, family: market_microstructure, statement: "Order-book imbalance predicts short-horizon returns.", strategy: null, universe: megacap_stocks, prior: 0.1, status: blocked_data, blocker: "needs level-2 data; also unexploitable at retail latency"}
-  - {id: H106, family: crypto_funding_rates, statement: "Extreme perpetual funding rates predict spot reversals.", strategy: null, universe: crypto, prior: 0.25, status: blocked_data, blocker: "needs exchange funding-rate history (Binance/Bybit APIs, reachable from Actions)"}
-  - {id: H107, family: index_rebalancing, statement: "Index additions/deletions show predictable pre/post-event drift.", strategy: null, universe: megacap_stocks, prior: 0.2, status: blocked_data, blocker: "needs announcement/effective dates"}
   - {id: H108, family: statistical_arbitrage_factor_residuals, statement: "Residuals from a sector+market factor model mean-revert (Avellaneda-Lee 2010).", strategy: null, universe: megacap_stocks, prior: 0.25, status: blocked_data, blocker: "needs survivorship-free 300+ stock universe"}
+  # --- unblocked 2026-12-08 (v0.2.0): session engine + Deribit funding data
+  - id: H103
+    family: gap_reversal
+    statement: Moderate opening down-gaps in sector ETFs that are in uptrends partially close by the same day's close.
+    strategy: gap_fade
+    universe: us_sectors
+    session: open_to_close
+    prior: 0.25
+    params: {min_gap: [0.005, 0.01], max_gap: [0.05], trend_filter: [200], direction: [reversal], top: [3]}
+  - id: H103b
+    family: gap_reversal
+    statement: Same as H103 on mega-cap stocks (survivorship-biased universe, exploratory).
+    strategy: gap_fade
+    universe: megacap_stocks
+    session: open_to_close
+    prior: 0.25
+    params: {min_gap: [0.01, 0.02], max_gap: [0.08], trend_filter: [200], direction: [reversal], top: [3]}
+  - id: H103c
+    family: gap_continuation
+    statement: Large opening up-gaps in mega-caps (usually news-driven) keep running into the close.
+    strategy: gap_fade
+    universe: megacap_stocks
+    session: open_to_close
+    prior: 0.2
+    params: {min_gap: [0.02, 0.03], max_gap: [0.12], trend_filter: [0], direction: [continuation], top: [3]}
+  - id: H109
+    family: overnight_drift
+    statement: Most equity returns accrue overnight (close to open), enough to survive a daily round trip.
+    strategy: overnight
+    universe: global_assets
+    session: close_to_open
+    prior: 0.2
+    params: {trend_filter: [0, 200], top: [0]}
+  - id: H106
+    family: crypto_funding_rates
+    statement: Stepping out of BTC/ETH when perpetual funding is extremely high avoids crowded-long selloffs.
+    strategy: funding_filter
+    universe: crypto_perp
+    train_years: 1   # Deribit history starts 2018-19; tiny grid, so a 1-year training window is pre-registered
+    prior: 0.3
+    params: {z_window: [60, 120], z_exit: [1.0, 2.0], trend: [0]}
+  - id: H106b
+    family: crypto_funding_rates
+    statement: Extremely negative funding (crowded shorts) precedes short-term rebounds.
+    strategy: funding_contrarian
+    universe: crypto_perp
+    train_years: 1
+    prior: 0.25
+    params: {z_window: [90], z_entry: [-1.5, -2.0], hold: [5, 10]}
+  - {id: H101, family: post_earnings_drift, statement: "Stocks keep drifting in the direction of earnings surprises (PEAD).", strategy: null, universe: megacap_stocks, prior: 0.35, status: blocked_data, blocker: "SEC EDGAR requires a real contact email in every request; that cannot go in a public repo (would need a private Actions secret)"}
+  - {id: H107, family: index_rebalancing, statement: "Index additions/deletions show predictable pre/post-event drift.", strategy: null, universe: megacap_stocks, prior: 0.2, status: blocked_data, blocker: "needs announcement/effective dates (same SEC/contact-email constraint or a paid source)"}
+  - {id: H102, family: opening_range, statement: "Opening-range breakouts on high relative volume continue intraday.", strategy: null, universe: us_sectors, prior: 0.2, status: blocked_data, blocker: "accumulating 5-min bars since 2026-12-08 (Yahoo serves only 60 days); testable after ~2 years of archive"}
+  - {id: H104, family: intraday_seasonality, statement: "Last-half-hour return is predicted by first-half-hour return (Gao et al. 2018).", strategy: null, universe: us_sectors, prior: 0.3, status: blocked_data, blocker: "accumulating 5-min bars since 2026-12-08; testable after ~2 years of archive"}

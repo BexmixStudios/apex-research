@@ -5,6 +5,9 @@
 holdout_start: "2023-01-01"   # locked out-of-sample period, never used for selection
 data_start: "2000-01-01"
 
+# 5-minute bars archived every run (Yahoo serves only 60 days; history accumulates in data/intraday)
+intraday_archive: [SPY, QQQ, IWM, DIA, XLK, XLF, XLE, XLV, XLY, XLI, SMH, TLT, GLD, TQQQ]
+
 universes:
   global_assets:   # cross-asset trend / momentum / risk parity
     asset_class: etf
@@ -22,3 +25,6 @@ universes:
     asset_class: stock
     survivorship_biased: true
     symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AVGO, JPM, V, UNH, XOM, LLY, JNJ, WMT, PG, MA, HD, COST, NFLX, AMD, CRM, ORCL, ADBE, KO, PEP, BAC, CVX, MRK, ABBV]
+  crypto_perp:     # coins with Deribit perpetual funding history
+    asset_class: crypto
+    symbols: [BTC-USD, ETH-USD]

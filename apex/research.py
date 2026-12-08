@@ -30,7 +30,10 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
     uni_cfg_, hyps_ = registry.load_config()
     uni_cfg, hyps = uni_cfg or uni_cfg_, hyps or hyps_
     state = registry.load_state()
-    panel = panel or load_panel()
+    if panel is None:
+        panel = load_panel()
+        from .altdata import load_funding
+        panel.meta["funding"] = load_funding()
     holdout = uni_cfg["holdout_start"]
     have = set(panel.close.columns)
 

@@ -30,6 +30,17 @@ def main(argv=None):
         reps = acquire(syms, uni["data_start"], refresh=not a.no_refresh)
         out = [{"symbol": r.symbol, "rows": r.rows, "ok": r.ok, "issues": r.issues} for r in reps]
         (registry.RES / "data_quality.json").write_text(json.dumps(out, indent=1))
+        from . import altdata
+        alt = {}
+        for inst in ("BTC-PERPETUAL", "ETH-PERPETUAL"):
+            try:
+                f = altdata.fetch_deribit_funding(inst)
+                alt[inst] = {"days": len(f), "first": str(f.index[0].date()), "last": str(f.index[-1].date())}
+            except Exception as e:  # noqa: BLE001
+                alt[inst] = {"error": repr(e)[:100]}
+        alt["intraday_5m"] = altdata.archive_intraday(uni.get("intraday_archive", []))
+        (registry.RES / "altdata_quality.json").write_text(json.dumps(alt, indent=1))
+        print("alt data:", {k: v for k, v in alt.items() if k != "intraday_5m"})
         bad = [r for r in out if not r["ok"]]
         print(f"{len(out) - len(bad)}/{len(out)} symbols ok", *(f"  {b['symbol']}: {b['issues']}" for b in bad), sep="\n")
     elif a.cmd == "cycle":
