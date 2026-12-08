@@ -20,6 +20,7 @@ def main(argv=None):
     sub.add_parser("queue", help="show the research queue")
     sub.add_parser("selftest", help="run the engine on synthetic markets with known answers")
     a = ap.parse_args(argv)
+    registry.RES.mkdir(parents=True, exist_ok=True)
 
     if a.cmd == "data":
         from .data import acquire
