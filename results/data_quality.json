@@ -18,6 +18,7 @@
   "rows": 3317,
   "ok": true,
   "issues": [
+   "1 rows with missing/non-positive prices removed",
    "4 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -46,7 +47,7 @@
   "rows": 2271,
   "ok": true,
   "issues": [
-   "69 rows with missing/non-positive prices removed",
+   "70 rows with missing/non-positive prices removed",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -67,6 +68,7 @@
   "rows": 3317,
   "ok": true,
   "issues": [
+   "1 rows with missing/non-positive prices removed",
    "4 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -74,7 +76,9 @@
   "symbol": "BTC-USD",
   "rows": 4466,
   "ok": true,
-  "issues": []
+  "issues": [
+   "1 rows with missing/non-positive prices removed"
+  ]
  },
  {
   "symbol": "COST",
@@ -105,6 +109,7 @@
   "rows": 3317,
   "ok": true,
   "issues": [
+   "1 rows with missing/non-positive prices removed",
    "5 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -124,7 +129,9 @@
   "symbol": "ETH-USD",
   "rows": 3317,
   "ok": true,
-  "issues": []
+  "issues": [
+   "1 rows with missing/non-positive prices removed"
+  ]
  },
  {
   "symbol": "GLD",
@@ -197,7 +204,7 @@
   "rows": 3317,
   "ok": true,
   "issues": [
-   "1 OHLC inconsistencies repaired",
+   "1 rows with missing/non-positive prices removed",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -218,6 +225,7 @@
   "rows": 4466,
   "ok": true,
   "issues": [
+   "1 rows with missing/non-positive prices removed",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -303,7 +311,9 @@
   "symbol": "SOL-USD",
   "rows": 2434,
   "ok": true,
-  "issues": []
+  "issues": [
+   "1 rows with missing/non-positive prices removed"
+  ]
  },
  {
   "symbol": "SOXL",
@@ -474,6 +484,7 @@
   "rows": 3317,
   "ok": true,
   "issues": [
+   "1 rows with missing/non-positive prices removed",
    "5 daily moves >50% flagged (check corporate actions)"
   ]
  }
