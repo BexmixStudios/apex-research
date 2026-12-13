@@ -37,7 +37,7 @@ def leaderboard() -> pd.DataFrame:
             "engine_version": r.get("engine_version", "1.x"), "attribution": r.get("attribution", "claude"),
             "risk_class": w.get("risk_class"), "turnover_annual": w.get("turnover_annual"),
             "cost_drag_annual": w.get("cost_drag_annual"), "spa_p_raw_return": o.get("spa_p_raw_return"),
-            "benchmark": r.get("benchmark"), "p_capital_impaired_50": b.get("p_capital_impairment"),
+            "benchmark": r.get("benchmark"), "p_capital_impaired_50_1y": b.get("p_capital_impairment"),
             "stress_sharpe": "; ".join(f"{k}:{v['sharpe']:.2f}" for k, v in (o.get("cost_stress") or {}).items()),
             "replication": r.get("replication"), "red_team": r.get("red_team_status", "not_reviewed"),
             "why": "; ".join(r.get("reasons") or []),
@@ -61,7 +61,7 @@ def engine_comparison() -> pd.DataFrame:
     for hid in sorted(set(v1) & set(v2)):
         a, b = v1[hid], v2[hid]
         wa, wb = a.get("wf") or {}, b.get("wf") or {}
-        out.append({"id": hid, "v1_stage": a.get("stage"), "v2_stage": b.get("stage"),
+        out.append({"id": hid, "v2_engine": b.get("engine_version"), "v1_stage": a.get("stage"), "v2_stage": b.get("stage"),
                     "v1_cagr": wa.get("cagr"), "v2_cagr": wb.get("cagr"),
                     "v1_sharpe": wa.get("sharpe") if wa else (a.get("screen") or {}).get("sharpe"),
                     "v2_sharpe": wb.get("sharpe") if wb else (b.get("screen") or {}).get("sharpe"),

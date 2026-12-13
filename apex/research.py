@@ -72,7 +72,10 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
         replication = bool(pend and pend.get("hypothesis_version") == hv)
         t1 = time.time()
         try:
-            ev = evaluate(h, panel, holdout, state["total_trials"], sr_var, b,
+            dflt = benches.get(h["asset_class"])
+            n_open = sum(o["id"] == h["id"] for o in state.get("holdout_openings", []))
+            ev = evaluate(h, panel, holdout, state["total_trials"], sr_var, b, default_benchmark=dflt,
+                          previous_holdout_openings=n_open,
                           open_holdout=open_holdout, regime_labels=labels, count_trials=not replication,
                           ledger=lambda hh, pp: registry.record_holdout_access(hh, pp, ENGINE_VERSION))
         except Exception as e:  # noqa: BLE001
@@ -165,6 +168,8 @@ def _benchmark(h: dict, panel: Panel, benches: dict):
         sub = panel.subset(syms)
         return sub.returns.mean(axis=1).fillna(0), "equal_weight_universe"
     if spec == "cash":
+        if not h.get("allow_cash_benchmark"):
+            raise ValueError(f"{h['id']}: a cash benchmark needs allow_cash_benchmark (red team F7)")
         idx = panel.subset(syms).close.index
         return pd.Series(0.0, index=idx), "cash"
     if spec in panel.close.columns:

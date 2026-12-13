@@ -259,3 +259,64 @@ def test_pbo_handles_configs_that_never_trade():
     M.iloc[300:, :] = np.random.default_rng(0).normal(0, 0.01, (100, 5))
     out = stats.pbo_cscv(M)
     assert out["n_combos"] >= 0
+
+
+def test_trade_return_uses_committed_capital_and_splits_flips():
+    """Red team F5: scaling in through partial fills must not inflate trade returns; F4: a long->short
+    flip attributes the flip bar's pre-fill P&L to the old trade only."""
+    pan = mk({"A": [100.0] * 25 + [110.0] * 25}, vol=60.0)       # $6,000/day -> 1% = $60/day tradable
+    w = pd.DataFrame({"A": [1.0] * 27 + [0.0] * 23}, index=pan.close.index)
+    res = run(pan, w, CostModel(half_spread_bps=0, impact_coef=0, max_participation=0.01, capital=600))
+    assert (1 + res.returns).prod() - 1 == pytest.approx(0.10, abs=1e-9)
+    assert len(res.trades) == 1 and res.trades.iloc[0] == pytest.approx(0.10, abs=1e-6)   # v2.0: +100%
+    pan2 = mk({"A": [100.0] * 4 + [110.0] * 2 + [99.0] * 4})
+    w2 = pd.DataFrame({"A": [1, 1, 1, 1, 1, -1, -1, -1, -1, 0]}, index=pan2.close.index, dtype=float)
+    r2 = run(pan2, w2, FREE)
+    assert list(r2.trades.round(6)) == [-0.01] and r2.meta["open_trades_at_end"] == 1
+
+
+def _edge_panel():
+    return synthetic_panel(n_assets=12, n_days=2520, seed=7, edge={"kind": "momentum", "strength": 0.6})
+
+
+def _mom_hyp(**kw):
+    return {"id": "T", "family": "t", "strategy": "xs_momentum", "asset_class": "etf",
+            "params": {"lookback": [21, 63], "skip": [0], "top": [3], "rebalance": [5]}, **kw}
+
+
+def test_engine_210_gates_recorded_and_holdout_never_reopened():
+    pan = _edge_panel()
+    bench = pan.returns.mean(axis=1).fillna(0)
+    ev = evaluate(_mom_hyp(), pan, "2020-06-01", 10, None, benchmark=bench, open_holdout=True,
+                  previous_holdout_openings=1)
+    t = ev.overfit["tests"]
+    assert {"cost_stress", "fill_delay", "spa_default"} <= set(t)
+    assert all(t[k]["status"] in ("pass", "fail") for k in ("cost_stress", "fill_delay", "spa_default"))
+    if ev.stage == "validated_wf":
+        assert ev.holdout.get("status") == "previously_opened"     # not reopened
+
+
+def test_cost_stress_gate_rejects_cost_fragile_strategy():
+    pan = _edge_panel()
+    bench = pan.returns.mean(axis=1).fillna(0)
+    fragile = _mom_hyp(params={"lookback": [21, 63], "skip": [0], "top": [3], "rebalance": [1]})
+    from apex import validation
+    old = validation.CostModel.for_asset
+
+    def pricey(kind, capital=10_000, scenario=None):       # ETF 2x scenario made very expensive
+        c = old(kind, capital, scenario)
+        if scenario == "2x":
+            c.half_spread_bps = 200
+        return c
+    validation.CostModel.for_asset = pricey
+    try:
+        ev = evaluate(fragile, pan, "2020-06-01", 10, None, benchmark=bench)
+    finally:
+        validation.CostModel.for_asset = old
+    assert ev.overfit["tests"]["cost_stress"]["status"] == "fail" and ev.stage == "rejected_validation"
+
+
+def test_market_on_close_is_exploratory_unless_pre_close():
+    pan = mk({"A": list(100 * 1.001 ** np.arange(30))})
+    r = run(pan, const_w(pan, A=1.0), FREE, fill="close")
+    assert r.meta["execution_class"] == "exploratory_market_on_close"

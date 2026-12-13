@@ -26,7 +26,7 @@ import pandas as pd
 
 from .data import Panel
 
-ENGINE_VERSION = "2.0.1"
+ENGINE_VERSION = "2.1.0"
 # per-side crypto cost scenarios (bps of traded notional): quoted half-spread + broker markup + slippage
 CRYPTO_COST_SCENARIOS = {"optimistic": 25.0, "intermediate": 50.0, "observed_stress": 95.0, "severe_stress": 150.0}
 EQUITY_COST_MULTIPLIERS = {"1x": 1.0, "2x": 2.0, "3x": 3.0}
@@ -144,16 +144,19 @@ def simulate(panel: Panel, weights: pd.DataFrame, cost: CostModel, name: str = "
     Cf = panel.close.ffill().values.astype(float)          # last known close (mark price)
     # 20-day average dollar volume, from at least one observed day, known before the fill
     dv_df = (panel.close * panel.volume.reindex_like(panel.close)).rolling(20, min_periods=1).mean()
-    dv = dv_df.shift(1).values if fill != "close" else dv_df.values
+    dv = dv_df.shift(1).values            # never includes the fill bar's own volume (red team F10)
+    dv = np.where(np.isfinite(dv) & (dv <= 0), np.nan, dv)   # zero volume = unknown: exits allowed (F12b)
     P = periods_per_year(idx)
     T, N = C.shape
     fin = np.isfinite
     h = np.zeros(N)
     V = 1.0
-    last_target, pending = None, False
+    last_target, pending, pend_mask = None, False, None
     ret, gross, cst, turn = np.zeros(T), np.zeros(T), np.zeros(T), np.zeros(T)
     held = np.zeros((T, N))
-    pnl = np.zeros((T, N))          # net P&L per asset in units of initial capital
+    pnl = np.zeros((T, N))          # post-trade net P&L per asset (costs, borrow), units of initial capital
+    pnl_pre = np.zeros((T, N))      # pre-trade segment P&L (belongs to the position held before the fill)
+    h_before = np.zeros((T, N))
     n_partial = n_blocked = 0
     borrow_rate = cost.short_borrow_bps_yr / 1e4 / P
     for i in range(1, T):
@@ -161,9 +164,9 @@ def simulate(panel: Panel, weights: pd.DataFrame, cost: CostModel, name: str = "
         prev_c = Cf[d]
         full = np.where(fin(C[i]) & fin(prev_c), C[i] / np.where(fin(prev_c), prev_c, 1) - 1, 0.0)
         if fill == "next_open":
-            tradable = fin(O[i]) & fin(prev_c) & fin(C[i])
+            tradable = fin(O[i]) & fin(prev_c)
             r_pre = np.where(tradable, O[i] / np.where(fin(prev_c), prev_c, 1) - 1, full)
-            r_post = np.where(tradable, C[i] / np.where(fin(O[i]), O[i], 1) - 1, 0.0)
+            r_post = np.where(tradable & fin(C[i]), C[i] / np.where(fin(O[i]), O[i], 1) - 1, 0.0)
         elif fill == "close":        # trade at the decision close, then hold through close i
             tradable = fin(C[d]) & fin(C[i])
             r_pre, r_post = np.zeros(N), full
@@ -181,6 +184,7 @@ def simulate(panel: Panel, weights: pd.DataFrame, cost: CostModel, name: str = "
             break
         h = h * (1 + r_pre) / (1 + g1)
         Vp = V0 * (1 + g1)
+        h_pre_trade = h.copy()
         # 2) trade
         tgt_req = W[d]
         changed = last_target is None or np.any(np.abs(tgt_req - last_target) > 1e-12)
@@ -188,6 +192,8 @@ def simulate(panel: Panel, weights: pd.DataFrame, cost: CostModel, name: str = "
         c_asset = np.zeros(N)
         if changed or pending or drift:
             target = np.where(tradable, tgt_req, h)
+            if not (changed or drift) and pend_mask is not None:
+                target = np.where(pend_mask, target, h)    # retry only what is still pending (F12c)
             n_blocked += int(np.sum(~tradable & (np.abs(tgt_req - h) > 1e-9)))
             delta = target - h
             cap = cost.max_participation * dv[i] / (cost.capital * Vp) if Vp > 0 else np.zeros(N)
@@ -207,7 +213,8 @@ def simulate(panel: Panel, weights: pd.DataFrame, cost: CostModel, name: str = "
             cf = float(c_asset.sum())
             blocked = ~tradable & (np.abs(tgt_req - h) > 1e-9)
             partial = np.abs(delta) - allowed > 1e-9
-            pending = bool(np.any(blocked) or np.any(partial))
+            pend_mask = blocked | partial
+            pending = bool(np.any(pend_mask))
             n_partial += int(np.any(partial))
             h = (h + trade) / (1 - cf)
             turn[i] = float(np.abs(trade).sum())
@@ -228,37 +235,54 @@ def simulate(panel: Panel, weights: pd.DataFrame, cost: CostModel, name: str = "
         V *= 1 - bor
         ret[i] = V / V0 - 1
         gross[i] = (1 + g1) * (1 + g2) - 1
-        pnl[i] = a_pre + a_post - c_asset * (V0 * (1 + g1)) - np.clip(-h, 0, None) * borrow_rate * V0
+        pnl_pre[i] = a_pre
+        pnl[i] = a_post - c_asset * (V0 * (1 + g1)) - np.clip(-h, 0, None) * borrow_rate * V0
+        h_before[i] = h_pre_trade
     s_ret = pd.Series(ret, idx)
     active = np.abs(held).sum(axis=1) > 0
     first = idx[int(np.argmax(active))] if active.any() else idx[0]
     sl = slice(first, None)
-    trades, n_open = _closed_trades(held, pnl, V_path=np.concatenate([[1.0], np.cumprod(1 + ret)[:-1]]))
+    V_path = np.concatenate([[1.0], np.cumprod(1 + ret)[:-1]])
+    trades, n_open = _closed_trades(held, pnl, V_path, pnl_pre, h_before)
     meta = {"engine_version": ENGINE_VERSION, "fill": fill, "cost_scenario": cost.scenario,
             "half_spread_bps": cost.half_spread_bps, "periods_per_year": P, "partial_fill_days": n_partial,
             "blocked_trades": n_blocked, "open_trades_at_end": n_open, "drift_band": drift_band,
-            "execution_class": "executable" if fill != "close" else "market_on_close"}
+            "execution_class": "executable" if fill != "close" else "exploratory_market_on_close"}
     return Result(name, s_ret.loc[sl], pd.Series(gross, idx).loc[sl], pd.DataFrame(held, idx, cols).loc[sl],
                   pd.Series(turn, idx).loc[sl], pd.Series(cst, idx).loc[sl], trades, params or {}, meta)
 
 
-def _closed_trades(held: np.ndarray, pnl: np.ndarray, V_path: np.ndarray) -> tuple[pd.Series, int]:
-    """Net closed-trade returns: a trade is a same-sign holding spell of one asset; its return is the
-    sum of that asset's net P&L (incl. entry and exit costs, borrow) divided by entry notional."""
+def _closed_trades(held: np.ndarray, pnl: np.ndarray, V_path: np.ndarray,
+                   pnl_pre: np.ndarray | None = None, h_before: np.ndarray | None = None) -> tuple[pd.Series, int]:
+    """Net closed-trade returns. A trade is a same-sign holding spell of one asset. Its P&L is the
+    asset's pre-trade segment P&L from the bar after entry through the exit bar, plus post-trade P&L
+    (incl. entry/exit costs and borrow) from the entry bar until the bar before exit, plus the exit
+    bar's costs. On a sign flip the exit bar's pre-trade P&L goes to the old trade, its post-trade P&L
+    to the new one (red team F4). The return is P&L divided by the capital actually committed: the
+    entry fill plus every later purchase (scale-ins, partial fills), so they do not inflate it (F5).
+    Price appreciation is not committed capital."""
+    pre = pnl_pre if pnl_pre is not None else np.zeros_like(pnl)
+    hb = h_before if h_before is not None else np.zeros_like(held)
     out, n_open = [], 0
     T, N = held.shape
     for j in range(N):
         s = np.sign(np.where(np.abs(held[:, j]) > 1e-9, held[:, j], 0))
-        start, acc, notional = None, 0.0, 0.0
+        start, acc, peak = None, 0.0, 0.0
         for i in range(T):
             if start is not None:
-                acc += pnl[i, j]
-            if start is not None and s[i] != s[start]:
-                out.append(acc / notional if notional > 0 else 0.0)
-                start = None
+                acc += pre[i, j]
+                if s[i] != s[start]:              # exit (to flat or flipped) happens at this bar's fill
+                    if s[i] == 0:
+                        acc += pnl[i, j]          # exit costs (and nothing else: the position is flat)
+                    out.append(acc / peak if peak > 0 else 0.0)
+                    start = None
+                else:
+                    acc += pnl[i, j]
+                    peak += max(abs(held[i, j]) - abs(hb[i, j]), 0.0) * V_path[i]   # added capital
             if start is None and s[i] != 0:
                 start, acc = i, pnl[i, j]
-                notional = abs(held[i, j]) * V_path[i]
+                peak = abs(held[i, j]) * V_path[i] if s[i] != np.sign(hb[i, j]) else \
+                    max(abs(held[i, j]) - abs(hb[i, j]), 0.0) * V_path[i] or abs(held[i, j]) * V_path[i]
         if start is not None:
             n_open += 1
     return pd.Series(out, dtype=float), n_open

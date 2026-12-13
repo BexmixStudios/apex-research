@@ -66,7 +66,8 @@ CRITERIA.update({
                                     # covered by the DSR's global trial count); never expand grids for it
 })
 RISK_CLASSES = [(-0.20, "A"), (-0.35, "B"), (-0.50, "C")]   # else "D"
-MANDATORY = ("wf_sharpe", "wf_psr", "dsr", "pbo", "spa", "bootstrap")
+MANDATORY = ("wf_sharpe", "wf_psr", "dsr", "pbo", "spa", "spa_default", "bootstrap", "cost_stress", "fill_delay")
+STRESS_GATE = {"crypto": "observed_stress", "default": "2x"}   # engine 2.1.0 (red team F6)
 
 
 def risk_class(max_dd: float) -> str:
@@ -157,7 +158,8 @@ def _status(ok: bool | None, value=None, **kw) -> dict:
 def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
              trial_sr_var: float | None, benchmark: pd.Series | None = None,
              open_holdout: bool = False, regime_labels: pd.Series | None = None,
-             count_trials: bool = True, ledger=None) -> Evaluation:
+             count_trials: bool = True, ledger=None, default_benchmark: pd.Series | None = None,
+             previous_holdout_openings: int = 0) -> Evaluation:
     """count_trials=False marks a deterministic correction-driven replication of an already-counted
     grid (engine revision); its trials are already in n_trials_global and are not added again."""
     ev = Evaluation(hyp["id"])
@@ -224,6 +226,14 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
             ms = stats.metrics(r_sc, periods=P)
             stress[sc] = {"cagr": ms["cagr"], "sharpe": ms["sharpe"], "max_dd": ms["max_dd"]}
     ev.overfit["cost_stress"] = stress
+    gate_sc = STRESS_GATE["crypto" if ac == "crypto" else "default"]
+    delay = None
+    if Wst is not None:
+        # fill-delay stress (F9): one bar later than the base fill (crypto daily open ~= signal close)
+        r_d = run(research, Wst, cost, fill="next_close").returns.reindex(oos.index).fillna(0)
+        md = stats.metrics(r_d, periods=P)
+        delay = {"fill": "next_close", "cagr": md["cagr"], "sharpe": md["sharpe"], "max_dd": md["max_dd"]}
+    ev.overfit["fill_delay_stress"] = delay
 
     # 3) OVERFITTING / MULTIPLE TESTING (fail closed: a missing mandatory result is a failure)
     ev.overfit["dsr"] = stats.dsr(oos, n_counted, trial_sr_var)
@@ -232,8 +242,12 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
     else:
         ev.overfit["pbo"] = float("nan")
     ev.overfit["autocorr_lag1"] = float(oos.autocorr(1)) if len(oos) > 3 else float("nan")
+    dflt = default_benchmark if default_benchmark is not None else benchmark
+    if dflt is not None:
+        ev.overfit["spa_p_default_benchmark"] = stats.spa_test(_vol_matched_excess(oos, dflt).to_frame("s"),
+                                                               n_boot=1000)["spa_p"]
     if benchmark is not None:
-        ev.overfit.update(stats.spa_test(_vol_matched_excess(oos, benchmark).to_frame("s"), n_boot=500))
+        ev.overfit.update(stats.spa_test(_vol_matched_excess(oos, benchmark).to_frame("s"), n_boot=1000))
         raw = stats.spa_test((oos - benchmark.reindex(oos.index).fillna(0)).to_frame("s"), n_boot=500)
         ev.overfit["spa_p_raw_return"] = raw["spa_p"]          # v1 definition, diagnostic only
         bm = stats.metrics(benchmark.reindex(oos.index).fillna(0), periods=P)
@@ -265,6 +279,14 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
         tests["spa"] = _status(sp <= CRITERIA["spa_p_max"], sp, benchmark="volatility-matched")
     else:
         tests["spa"] = {"status": "insufficient_data", "value": None}
+    spd = ev.overfit.get("spa_p_default_benchmark")
+    tests["spa_default"] = (_status(spd <= CRITERIA["spa_p_max"], spd, benchmark="asset-class default, vol-matched")
+                            if fin(spd) else {"status": "not_executed" if dflt is None else "insufficient_data"})
+    st_ = stress.get(gate_sc)
+    tests["cost_stress"] = (_status(st_["sharpe"] >= CRITERIA["wf_sharpe"], st_["sharpe"], scenario=gate_sc)
+                            if st_ else {"status": "not_applicable" if session != "close_to_close" else "not_executed"})
+    tests["fill_delay"] = (_status(delay["sharpe"] >= CRITERIA["wf_sharpe"], delay["sharpe"]) if delay
+                           else {"status": "not_applicable" if session != "close_to_close" else "not_executed"})
     bp = ev.bootstrap.get("cagr_p05")
     tests["bootstrap"] = _status(bp >= CRITERIA["boot_cagr_p05"], bp) if fin(bp) else {"status": "insufficient_data"}
 
@@ -274,6 +296,9 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
               "dsr": lambda v: f"DSR {v:.2f} < {CRITERIA['dsr']} after {n_counted} trials",
               "pbo": lambda v: f"PBO {v:.2f} > {CRITERIA['pbo_max']}",
               "spa": lambda v: f"SPA p={v:.2f}: does not beat the volatility-matched benchmark",
+              "spa_default": lambda v: f"SPA p={v:.2f} vs the asset-class default benchmark (vol-matched)",
+              "cost_stress": lambda v: f"Sharpe {v:.2f} under the {gate_sc} cost scenario < {CRITERIA['wf_sharpe']}",
+              "fill_delay": lambda v: f"Sharpe {v:.2f} with fills one bar later < {CRITERIA['wf_sharpe']}",
               "bootstrap": lambda v: f"bootstrap 5th-pct CAGR {v:.1%} < 0"}
     for k in MANDATORY:
         t_ = tests[k]
@@ -288,7 +313,10 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
         ev.stage = "rejected_risk"
         ev.reasons = [f"risk class D: walk-forward max drawdown {m['max_dd']:.1%} worse than {CRITERIA['risk_max_dd_gate']:.0%}"]
         return ev
-    if res[b].meta.get("execution_class", "executable").startswith("exploratory"):
+    xc = res[b].meta.get("execution_class", "executable")
+    if xc == "exploratory_market_on_close" and hyp.get("pre_close_signal"):
+        xc = "executable"
+    if xc.startswith("exploratory"):
         ev.stage = "exploratory_only"
         ev.reasons = ["signal and fill use the same price print: not executable as tested"]
         return ev
@@ -300,13 +328,20 @@ def evaluate(hyp: dict, panel: Panel, holdout_start: str, n_trials_global: int,
 
     # 4) HISTORICAL HOLDOUT (pseudo-holdout: designers have lived through 2023+; every opening is
     # logged in the append-only ledger; the decisive test is prospective paper trading)
+    if open_holdout and previous_holdout_openings > 0:
+        ev.reasons = [f"historical holdout already opened {previous_holdout_openings}x: not reopened; "
+                      "prospective paper trading is the only remaining test (owner review required)"]
+        ev.holdout = {"status": "previously_opened", "openings": previous_holdout_openings}
+        return ev
     if open_holdout:
         if ledger is not None:
             ledger(hyp, ev.best_params)
         r = _run(uni, hyp["strategy"], ev.best_params, cost, fill, session).returns.loc[holdout_start:]
         hm = stats.metrics(r, periods=P)
         hm["psr"] = stats.psr(r)
-        hm["holdout_class"] = "pseudo_historical"
+        reg = str(hyp.get("registered", ""))
+        hm["holdout_class"] = ("pseudo_historical (registered after holdout start)"
+                               if not reg or reg >= str(holdout_start) else "historical")
         bm = stats.metrics(benchmark.reindex(r.index).fillna(0), periods=P) if benchmark is not None else None
         if bm:
             hm["benchmark_cagr"], hm["benchmark_sharpe"] = bm["cagr"], bm["sharpe"]
