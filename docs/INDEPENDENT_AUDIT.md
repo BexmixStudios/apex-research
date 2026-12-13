@@ -228,16 +228,27 @@ at 3 cut dates for every strategy) but several specification and sizing problems
 Backlog items change the hypothesis definition. Under the pre-registration rules they become **new
 versions with counted trials**, not silent edits.
 
-## Calibration after remediation (engine v2.0.0)
+## Independent red-team review of engine v2 (2026-12-13)
+
+A separate read-only reviewer was given the v2 code (not this document) and asked to break it. It found
+no look-ahead in the engine, the walk-forward or any GPT strategy, and confirmed the accounting on
+hand-computed cases. It did find 14 governance and accounting issues, mostly in trial counting and
+holdout governance; all of them are in `RED_TEAM_REPORT.md`. The engine 2.1.0 and registry fixes
+address F1, F3–F10, F12 and F14. F2 is addressed by a rule committed before the 2.0.1 results were read.
+F11 and F13 are in the backlog.
+
+## Calibration after remediation
 
 `scripts/calibration.py` → `results/calibration_engine_v2.json` (the same design as v1, with the
 equal-weight universe as the volatility-matched benchmark):
 
-| Test | Engine v1 (docs, 2026-12-08) | Engine v2 |
-|---|---|---|
-| 48 experiments on pure random walks | 0 validated | **0 validated** (20 screen, 28 validation) |
-| Planted momentum, strength 0.0 / 0.2 / 0.4 / 0.6 | 0 / 1 / 3 / 4 of 4 | **0 / 0 / 4 / 4 of 4** |
+| Test | Engine v1 (docs, 2026-12-08) | 2.0.0 | 2.0.1 | **2.1.0** |
+|---|---|---|---|---|
+| 48 experiments on pure random walks | 0 validated | 0 | 0 | **0** (20 screen, 5 walk-forward, 23 validation) |
+| Planted momentum, strength 0.0 / 0.2 / 0.4 / 0.6 | 0 / 1 / 3 / 4 | 0 / 0 / 4 / 4 | 0 / 0 / 3 / 4 | **0 / 0 / 3 / 4** |
 
-The false-positive rate is unchanged (0/48). Power is slightly lower at the weakest planted edge, because
-next-open fills and full transition costs take a little of a weak edge's return. That is the intended
-direction: weak edges that real execution would erode are no longer credited.
+The false-positive rate is unchanged at 0 of 48. The 95% upper bound is about 6%; the calibration covers
+8 seeds and 6 strategy families, with no crypto-like or timing-overlay nulls, which is a known limit
+(red team F13). Power at the weakest planted edges is slightly lower than in v1, because next-open
+fills, full transition costs and the new stress gates remove weak edges that real execution would
+erode. That is the intended direction.
