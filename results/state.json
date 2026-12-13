@@ -166,224 +166,224 @@
   }
  ],
  "status": {
-  "H017": "registered",
-  "H018": "registered",
-  "H001": "registered",
-  "H014": "registered",
-  "H023": "registered",
-  "H024": "registered",
-  "H002": "registered",
-  "H004": "registered",
-  "H015": "registered",
-  "H006": "registered",
-  "H020": "registered",
-  "H008": "registered",
-  "H003": "registered",
-  "H007": "registered",
-  "H010": "registered",
-  "H012": "registered",
-  "H011": "registered",
-  "H019": "registered",
-  "H022": "registered",
-  "H005": "registered",
-  "H009": "registered",
-  "H021": "registered",
-  "H016": "registered",
-  "H013": "registered",
-  "H024-T-us_sectors": "registered",
-  "H103": "registered",
-  "H103b": "registered",
-  "H106": "registered",
-  "H103c": "registered",
-  "H109": "registered",
-  "H106b": "registered",
-  "H110": "registered",
-  "H111": "registered",
-  "H112": "registered",
-  "H113": "registered",
-  "H114": "registered",
-  "H116": "registered",
-  "H115": "registered",
-  "GPT003": "registered",
-  "GPT005": "registered",
-  "GPT006": "registered",
-  "GPT001": "registered",
-  "GPT004a": "registered",
-  "GPT004b": "registered",
-  "GPT006c": "registered",
-  "GPT002a": "registered",
-  "GPT002b": "registered"
+  "H017": "rejected_validation",
+  "H018": "rejected_validation",
+  "H001": "rejected_validation",
+  "H014": "rejected_validation",
+  "H023": "rejected_validation",
+  "H024": "rejected_validation",
+  "H002": "rejected_validation",
+  "H004": "rejected_validation",
+  "H015": "rejected_validation",
+  "H006": "rejected_validation",
+  "H020": "rejected_validation",
+  "H008": "rejected_screen",
+  "H003": "rejected_validation",
+  "H007": "rejected_validation",
+  "H010": "rejected_validation",
+  "H012": "rejected_validation",
+  "H011": "rejected_validation",
+  "H019": "rejected_validation",
+  "H022": "rejected_validation",
+  "H005": "rejected_screen",
+  "H009": "rejected_validation",
+  "H021": "rejected_validation",
+  "H016": "rejected_validation",
+  "H013": "rejected_screen",
+  "H024-T-us_sectors": "rejected_validation",
+  "H103": "rejected_screen",
+  "H103b": "rejected_validation",
+  "H106": "rejected_wf",
+  "H103c": "rejected_screen",
+  "H109": "rejected_validation",
+  "H106b": "rejected_screen",
+  "H110": "rejected_screen",
+  "H111": "rejected_validation",
+  "H112": "rejected_validation",
+  "H113": "rejected_validation",
+  "H114": "rejected_validation",
+  "H116": "rejected_validation",
+  "H115": "rejected_screen",
+  "GPT003": "rejected_screen",
+  "GPT005": "rejected_screen",
+  "GPT006": "rejected_screen",
+  "GPT001": "rejected_validation",
+  "GPT004a": "rejected_screen",
+  "GPT004b": "rejected_validation",
+  "GPT006c": "rejected_screen",
+  "GPT002a": "rejected_screen",
+  "GPT002b": "rejected_screen"
  },
  "promoted": {},
- "cycles": 11,
+ "cycles": 12,
  "family_results": {
   "ensemble": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "crypto_time_series_momentum": {
    "pass": 1,
-   "fail": 3
+   "fail": 4
   },
   "time_series_momentum": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "adaptive_regime": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "leveraged_vol_target": {
    "pass": 0,
-   "fail": 4
+   "fail": 5
   },
   "stock_cross_sectional_momentum": {
    "pass": 1,
-   "fail": 6
+   "fail": 8
   },
   "cross_sectional_momentum": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "trend_following": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "machine_learning_classification": {
    "pass": 0,
-   "fail": 6
+   "fail": 8
   },
   "mean_reversion": {
    "pass": 0,
-   "fail": 6
+   "fail": 8
   },
   "crypto_trend": {
    "pass": 0,
-   "fail": 4
+   "fail": 5
   },
   "pairs_trading": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "sector_rotation": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "factor_low_volatility": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "breakout": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "dual_momentum": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "crypto_cross_sectional_momentum": {
    "pass": 0,
-   "fail": 4
+   "fail": 5
   },
   "leveraged_trend": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "momentum_acceleration": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "volatility_compression": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "crypto_mean_reversion": {
    "pass": 0,
-   "fail": 4
+   "fail": 5
   },
   "cross_asset_lead_lag": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "gap_reversal": {
    "pass": 0,
-   "fail": 6
+   "fail": 8
   },
   "crypto_funding_rates": {
    "pass": 0,
-   "fail": 5
+   "fail": 7
   },
   "gap_continuation": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "overnight_drift": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "turn_of_month": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "volatility_managed": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "crypto_volatility_managed": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "vigilant_asset_allocation": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "risk_parity": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "crypto_dual_momentum": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "seasonality_halloween": {
    "pass": 0,
-   "fail": 3
+   "fail": 4
   },
   "residual_momentum": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   },
   "downside_volatility_momentum": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   },
   "hysteresis_momentum": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   },
   "crypto_risk_managed_xs_momentum": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   },
   "breadth_divergence_deterioration": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   },
   "breadth_divergence_improvement": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   },
   "hysteresis_momentum_control": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   },
   "cross_asset_residual_convergence": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   },
   "cross_asset_residual_continuation": {
    "pass": 0,
-   "fail": 2
+   "fail": 3
   }
  },
  "tested_on": {
@@ -435,337 +435,54 @@
   "GPT002a": "2026-12-13",
   "GPT002b": "2026-12-13"
  },
- "replication_pending": {
-  "H001": {
-   "hypothesis_version": "5d922b7f90b0",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H002": {
-   "hypothesis_version": "eb9f6ff6aa02",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H003": {
-   "hypothesis_version": "0b2d7ac68c85",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H004": {
-   "hypothesis_version": "96af1fa335ec",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H005": {
-   "hypothesis_version": "bf5ecadd76b3",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H006": {
-   "hypothesis_version": "b283ba2af4d9",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H007": {
-   "hypothesis_version": "bd3b6bd3e7e7",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H008": {
-   "hypothesis_version": "c1e5dec114d3",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H009": {
-   "hypothesis_version": "cd6dab41c1e2",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H010": {
-   "hypothesis_version": "b11efd118959",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H011": {
-   "hypothesis_version": "d5fa378ff3b0",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H012": {
-   "hypothesis_version": "cf5be4737a20",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H013": {
-   "hypothesis_version": "a253dae627f9",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H014": {
-   "hypothesis_version": "f4dbeed801ed",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H015": {
-   "hypothesis_version": "f84ae80467e3",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H016": {
-   "hypothesis_version": "a29212ff4159",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H017": {
-   "hypothesis_version": "69e74b05cbb1",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H018": {
-   "hypothesis_version": "6a2ac6744275",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H019": {
-   "hypothesis_version": "7e92c8d676d8",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H020": {
-   "hypothesis_version": "8278c5d9b011",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H021": {
-   "hypothesis_version": "57d5935f0381",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H022": {
-   "hypothesis_version": "36e2d2db5908",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H023": {
-   "hypothesis_version": "f37631b7e7ad",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H024": {
-   "hypothesis_version": "7035ab88bc01",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H103": {
-   "hypothesis_version": "aeb519730220",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H103b": {
-   "hypothesis_version": "6e3c72ecabb4",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H103c": {
-   "hypothesis_version": "de307d292a0e",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H109": {
-   "hypothesis_version": "2102df94f7b5",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H106": {
-   "hypothesis_version": "f14503699058",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_wf",
-   "definition_changed": false
-  },
-  "H106b": {
-   "hypothesis_version": "4585df06e37a",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H110": {
-   "hypothesis_version": "c84fa9d14fc5",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H111": {
-   "hypothesis_version": "bb65bda2dae3",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H112": {
-   "hypothesis_version": "35ceb619cbdc",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H113": {
-   "hypothesis_version": "416843422da4",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H114": {
-   "hypothesis_version": "dc615c198ea8",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "H115": {
-   "hypothesis_version": "9b8096245f38",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H116": {
-   "hypothesis_version": "3c4d59c65368",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "GPT001": {
-   "hypothesis_version": "b479fc0ce472",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "GPT002a": {
-   "hypothesis_version": "789511e4d514",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "GPT002b": {
-   "hypothesis_version": "c421d49aed4b",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "GPT003": {
-   "hypothesis_version": "dcb5120be731",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "GPT004a": {
-   "hypothesis_version": "35cc9aadf003",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "GPT004b": {
-   "hypothesis_version": "eaeb3952c540",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  },
-  "GPT005": {
-   "hypothesis_version": "42d8045be137",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "GPT006": {
-   "hypothesis_version": "b75277f8bab9",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "GPT006c": {
-   "hypothesis_version": "d3400740eacf",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_screen",
-   "definition_changed": false
-  },
-  "H024-T-us_sectors": {
-   "hypothesis_version": "20b006487bef",
-   "engine_version": "2.1.0",
-   "previous_stage": "rejected_validation",
-   "definition_changed": false
-  }
- },
+ "replication_pending": {},
  "engine_versions": {
-  "GPT003": "2.0.1",
-  "GPT005": "2.0.1",
-  "GPT006": "2.0.1",
-  "H017": "2.0.1",
-  "GPT001": "2.0.1",
-  "GPT004a": "2.0.1",
-  "GPT004b": "2.0.1",
-  "GPT006c": "2.0.1",
-  "H018": "2.0.1",
-  "H110": "2.0.1",
-  "H001": "2.0.1",
-  "H014": "2.0.1",
-  "H024": "2.0.1",
-  "H111": "2.0.1",
-  "H112": "2.0.1",
-  "H113": "2.0.1",
-  "H114": "2.0.1",
-  "H116": "2.0.1",
-  "H024-T-us_sectors": "2.0.1",
-  "H002": "2.0.1",
-  "H004": "2.0.1",
-  "H115": "2.0.1",
-  "H008": "2.0.1",
-  "GPT002a": "2.0.1",
-  "GPT002b": "2.0.1",
-  "H003": "2.0.1",
-  "H010": "2.0.1",
-  "H012": "2.0.1",
-  "H011": "2.0.1",
-  "H022": "2.0.1",
-  "H023": "2.0.1",
-  "H103c": "2.0.1",
-  "H109": "2.0.1",
-  "H015": "2.0.1",
-  "H006": "2.0.1",
-  "H020": "2.0.1",
-  "H005": "2.0.1",
-  "H009": "2.0.1",
-  "H103": "2.0.1",
-  "H103b": "2.0.1",
-  "H007": "2.0.1",
-  "H019": "2.0.1",
-  "H021": "2.0.1",
-  "H106b": "2.0.1",
-  "H013": "2.0.1",
-  "H016": "2.0.1",
-  "H106": "2.0.1"
+  "GPT003": "2.1.0",
+  "GPT005": "2.1.0",
+  "GPT006": "2.1.0",
+  "H017": "2.1.0",
+  "GPT001": "2.1.0",
+  "GPT004a": "2.1.0",
+  "GPT004b": "2.1.0",
+  "GPT006c": "2.1.0",
+  "H018": "2.1.0",
+  "H110": "2.1.0",
+  "H001": "2.1.0",
+  "H014": "2.1.0",
+  "H024": "2.1.0",
+  "H111": "2.1.0",
+  "H112": "2.1.0",
+  "H113": "2.1.0",
+  "H114": "2.1.0",
+  "H116": "2.1.0",
+  "H024-T-us_sectors": "2.1.0",
+  "H002": "2.1.0",
+  "H004": "2.1.0",
+  "H115": "2.1.0",
+  "H008": "2.1.0",
+  "GPT002a": "2.1.0",
+  "GPT002b": "2.1.0",
+  "H003": "2.1.0",
+  "H010": "2.1.0",
+  "H012": "2.1.0",
+  "H011": "2.1.0",
+  "H022": "2.1.0",
+  "H023": "2.1.0",
+  "H103c": "2.1.0",
+  "H109": "2.1.0",
+  "H015": "2.1.0",
+  "H006": "2.1.0",
+  "H020": "2.1.0",
+  "H005": "2.1.0",
+  "H009": "2.1.0",
+  "H103": "2.1.0",
+  "H103b": "2.1.0",
+  "H007": "2.1.0",
+  "H019": "2.1.0",
+  "H021": "2.1.0",
+  "H106b": "2.1.0",
+  "H013": "2.1.0",
+  "H016": "2.1.0",
+  "H106": "2.1.0"
  }
 }
