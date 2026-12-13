@@ -1,11 +1,11 @@
 {
- "engine_version": "2.0.1",
- "seconds": 79,
+ "engine_version": "2.1.0",
+ "seconds": 88,
  "noise_experiments": 48,
  "noise_validated": 0,
  "noise_stage_counts": {
-  "rejected_validation": 23,
   "rejected_screen": 20,
+  "rejected_validation": 23,
   "rejected_wf": 5
  },
  "power_validated_by_strength": {
