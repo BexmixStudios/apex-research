@@ -21,6 +21,7 @@ def main(argv=None):
     sub.add_parser("selftest", help="run the engine on synthetic markets with known answers")
     rq = sub.add_parser("requeue-engine", help="queue all tested hypotheses for replication under the current engine")
     rq.add_argument("--reason", default="engine revision")
+    rq.add_argument("--baseline-sha", help="git commit whose hypothesis definitions were already tested")
     a = ap.parse_args(argv)
     registry.RES.mkdir(parents=True, exist_ok=True)
 
@@ -56,7 +57,8 @@ def main(argv=None):
             print(f"{registry.priority(h, st):7.4f}  {h['id']:<22} {st['status'].get(h['id'], h.get('status', 'registered')):<20} {h['family']}")
     elif a.cmd == "requeue-engine":
         from .backtest import ENGINE_VERSION
-        ids = registry.requeue_for_engine(ENGINE_VERSION, a.reason)
+        base = registry.versions_at(a.baseline_sha) if a.baseline_sha else None
+        ids = registry.requeue_for_engine(ENGINE_VERSION, a.reason, base)
         print(f"queued {len(ids)} replications under engine {ENGINE_VERSION}")
     elif a.cmd == "selftest":
         import pytest

@@ -1,0 +1,357 @@
+{
+ "engine_version": "2.0.0",
+ "seconds": 76,
+ "noise_experiments": 48,
+ "noise_validated": 0,
+ "noise_stage_counts": {
+  "rejected_validation": 28,
+  "rejected_screen": 20
+ },
+ "power_validated_by_strength": {
+  "0.0": "0/4",
+  "0.2": "0/4",
+  "0.4": "4/4",
+  "0.6": "4/4"
+ },
+ "noise": [
+  {
+   "seed": 0,
+   "strategy": "xs_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 0,
+   "strategy": "tsmom",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 0,
+   "strategy": "rsi2",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 0,
+   "strategy": "trend_ma",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 0,
+   "strategy": "low_vol",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 0,
+   "strategy": "dual_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 1,
+   "strategy": "xs_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 1,
+   "strategy": "tsmom",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 1,
+   "strategy": "rsi2",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 1,
+   "strategy": "trend_ma",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 1,
+   "strategy": "low_vol",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 1,
+   "strategy": "dual_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 2,
+   "strategy": "xs_momentum",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 2,
+   "strategy": "tsmom",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 2,
+   "strategy": "rsi2",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 2,
+   "strategy": "trend_ma",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 2,
+   "strategy": "low_vol",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 2,
+   "strategy": "dual_momentum",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 3,
+   "strategy": "xs_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 3,
+   "strategy": "tsmom",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 3,
+   "strategy": "rsi2",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 3,
+   "strategy": "trend_ma",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 3,
+   "strategy": "low_vol",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 3,
+   "strategy": "dual_momentum",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 4,
+   "strategy": "xs_momentum",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 4,
+   "strategy": "tsmom",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 4,
+   "strategy": "rsi2",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 4,
+   "strategy": "trend_ma",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 4,
+   "strategy": "low_vol",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 4,
+   "strategy": "dual_momentum",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 5,
+   "strategy": "xs_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 5,
+   "strategy": "tsmom",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 5,
+   "strategy": "rsi2",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 5,
+   "strategy": "trend_ma",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 5,
+   "strategy": "low_vol",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 5,
+   "strategy": "dual_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 6,
+   "strategy": "xs_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 6,
+   "strategy": "tsmom",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 6,
+   "strategy": "rsi2",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 6,
+   "strategy": "trend_ma",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 6,
+   "strategy": "low_vol",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 6,
+   "strategy": "dual_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 7,
+   "strategy": "xs_momentum",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 7,
+   "strategy": "tsmom",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 7,
+   "strategy": "rsi2",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 7,
+   "strategy": "trend_ma",
+   "stage": "rejected_screen"
+  },
+  {
+   "seed": 7,
+   "strategy": "low_vol",
+   "stage": "rejected_validation"
+  },
+  {
+   "seed": 7,
+   "strategy": "dual_momentum",
+   "stage": "rejected_screen"
+  }
+ ],
+ "power": [
+  {
+   "strength": 0.0,
+   "seed": 0,
+   "stage": "rejected_screen",
+   "wf_sharpe": null
+  },
+  {
+   "strength": 0.0,
+   "seed": 1,
+   "stage": "rejected_screen",
+   "wf_sharpe": null
+  },
+  {
+   "strength": 0.0,
+   "seed": 2,
+   "stage": "rejected_validation",
+   "wf_sharpe": 0.309852952914781
+  },
+  {
+   "strength": 0.0,
+   "seed": 3,
+   "stage": "rejected_screen",
+   "wf_sharpe": null
+  },
+  {
+   "strength": 0.2,
+   "seed": 0,
+   "stage": "rejected_validation",
+   "wf_sharpe": 1.0518096631490856
+  },
+  {
+   "strength": 0.2,
+   "seed": 1,
+   "stage": "rejected_validation",
+   "wf_sharpe": 1.0949829342158406
+  },
+  {
+   "strength": 0.2,
+   "seed": 2,
+   "stage": "rejected_validation",
+   "wf_sharpe": 0.6936488134952575
+  },
+  {
+   "strength": 0.2,
+   "seed": 3,
+   "stage": "rejected_validation",
+   "wf_sharpe": 1.259044345838254
+  },
+  {
+   "strength": 0.4,
+   "seed": 0,
+   "stage": "validated_holdout",
+   "wf_sharpe": 2.3814893000687265
+  },
+  {
+   "strength": 0.4,
+   "seed": 1,
+   "stage": "validated_holdout",
+   "wf_sharpe": 2.396380342861212
+  },
+  {
+   "strength": 0.4,
+   "seed": 2,
+   "stage": "validated_holdout",
+   "wf_sharpe": 1.5773921107311093
+  },
+  {
+   "strength": 0.4,
+   "seed": 3,
+   "stage": "validated_holdout",
+   "wf_sharpe": 2.1599702668793506
+  },
+  {
+   "strength": 0.6,
+   "seed": 0,
+   "stage": "validated_holdout",
+   "wf_sharpe": 4.165532454918664
+  },
+  {
+   "strength": 0.6,
+   "seed": 1,
+   "stage": "validated_holdout",
+   "wf_sharpe": 4.026121968938662
+  },
+  {
+   "strength": 0.6,
+   "seed": 2,
+   "stage": "validated_holdout",
+   "wf_sharpe": 3.9099840984839815
+  },
+  {
+   "strength": 0.6,
+   "seed": 3,
+   "stage": "validated_holdout",
+   "wf_sharpe": 3.815561987115103
+  }
+ ],
+ "benchmark": "equal-weight synthetic universe (volatility-matched in SPA)"
+}

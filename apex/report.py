@@ -34,12 +34,42 @@ def leaderboard() -> pd.DataFrame:
             "n_trades": s.get("n_trades"), "n_obs": w.get("n_obs") or s.get("n_obs"),
             "boot_cagr_p05": b.get("cagr_p05"), "p_dd50": b.get("p_drawdown_50"),
             "trials": r.get("n_trials"), "biased": r.get("survivorship_biased"),
+            "engine_version": r.get("engine_version", "1.x"), "attribution": r.get("attribution", "claude"),
+            "risk_class": w.get("risk_class"), "turnover_annual": w.get("turnover_annual"),
+            "cost_drag_annual": w.get("cost_drag_annual"), "spa_p_raw_return": o.get("spa_p_raw_return"),
+            "benchmark": r.get("benchmark"), "p_capital_impaired_50": b.get("p_capital_impairment"),
+            "stress_sharpe": "; ".join(f"{k}:{v['sharpe']:.2f}" for k, v in (o.get("cost_stress") or {}).items()),
+            "replication": r.get("replication"), "red_team": r.get("red_team_status", "not_reviewed"),
             "why": "; ".join(r.get("reasons") or []),
         })
     df = pd.DataFrame(out)
     order = {s: i for i, s in enumerate(reversed(registry.STAGE_ORDER))}
     df["_o"] = df["stage"].map(order).fillna(99)
     return df.sort_values(["_o", "oos_sharpe", "hist_sharpe"], ascending=[True, False, False]).drop(columns="_o")
+
+
+def engine_comparison() -> pd.DataFrame:
+    """Original (engine 1.x) vs corrected (engine 2.x) result for every hypothesis run under both."""
+    if not registry.EXP.exists():
+        return pd.DataFrame()
+    rows = [json.loads(l) for l in registry.EXP.read_text().splitlines() if l.strip()]
+    rows = [r for r in rows if r.get("stage") not in ("error", "requeued")]
+    v1, v2 = {}, {}
+    for r in rows:
+        (v2 if str(r.get("engine_version", "1")).startswith("2") else v1)[r["hypothesis_id"]] = r
+    out = []
+    for hid in sorted(set(v1) & set(v2)):
+        a, b = v1[hid], v2[hid]
+        wa, wb = a.get("wf") or {}, b.get("wf") or {}
+        out.append({"id": hid, "v1_stage": a.get("stage"), "v2_stage": b.get("stage"),
+                    "v1_cagr": wa.get("cagr"), "v2_cagr": wb.get("cagr"),
+                    "v1_sharpe": wa.get("sharpe") if wa else (a.get("screen") or {}).get("sharpe"),
+                    "v2_sharpe": wb.get("sharpe") if wb else (b.get("screen") or {}).get("sharpe"),
+                    "v1_max_dd": wa.get("max_dd"), "v2_max_dd": wb.get("max_dd"),
+                    "v2_turnover_annual": wb.get("turnover_annual"), "v2_cost_drag_annual": wb.get("cost_drag_annual"),
+                    "v2_legacy_concat_sharpe": wb.get("legacy_concat_sharpe"),
+                    "replication": b.get("replication"), "v2_reasons": "; ".join(b.get("reasons") or [])})
+    return pd.DataFrame(out)
 
 
 def _pct(x, d=1):
@@ -55,6 +85,9 @@ def write(state: dict, hyps: list, summary: dict):
     registry.RES.mkdir(exist_ok=True)
     if not lb.empty:
         lb.to_csv(registry.RES / "leaderboard.csv", index=False)
+    cmp_ = engine_comparison()
+    if not cmp_.empty:
+        cmp_.to_csv(registry.RES / "engine_comparison.csv", index=False)
     stages = pd.Series(state["status"]).value_counts().to_dict()
     n_blocked = sum(1 for h in hyps if h.get("status") == "blocked_data")
     tested = len(state["status"])
@@ -68,6 +101,8 @@ def write(state: dict, hyps: list, summary: dict):
     L = [f"# APEX research report ({date.today()})",
          "", "_All figures are simulated research results, not trading results._", "",
          "## Executive summary", "",
+         f"- Engine version: {__import__('apex.backtest', fromlist=['ENGINE_VERSION']).ENGINE_VERSION} "
+         "(next-open fills, exact accounting, fail-closed validation, volatility-matched SPA; see docs/)",
          f"- Hypotheses registered: {len(hyps)} ({n_blocked} blocked by data); tested so far: {tested}",
          f"- Experiments (parameter trials) completed: {state['total_trials']} across {state['cycles']} cycles",
          f"- Rejected: {sum(v.startswith('rejected') for v in state['status'].values())} | passed initial screen: {passed_screen} "

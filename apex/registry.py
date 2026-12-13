@@ -171,9 +171,11 @@ def record_holdout_access(h: dict, params: dict, engine_version: str):
         f.write(json.dumps(row, default=str) + "\n")
 
 
-def requeue_for_engine(engine_version: str, reason: str) -> list[str]:
+def requeue_for_engine(engine_version: str, reason: str, baseline_versions: dict | None = None) -> list[str]:
     """Queue every tested hypothesis for a correction-driven REPLICATION under a new engine version.
-    The grid is unchanged, so its trials (already counted) are not added again; history is kept."""
+    A replication keeps the definition that was already tested (same hypothesis_version as in
+    `baseline_versions`), so its already-counted trials are not added again. A hypothesis whose
+    definition changed since the baseline is re-tested as a NEW version and its trials count."""
     _, hyps = load_config()
     st = load_state()
     pend = st.setdefault("replication_pending", {})
@@ -184,12 +186,26 @@ def requeue_for_engine(engine_version: str, reason: str) -> list[str]:
             continue
         if st.get("engine_versions", {}).get(h["id"]) == engine_version:
             continue
-        pend[h["id"]] = {"hypothesis_version": hypothesis_version(h), "engine_version": engine_version,
-                         "previous_stage": cur}
+        base_v = (baseline_versions or {}).get(h["id"], hypothesis_version(h))
+        pend[h["id"]] = {"hypothesis_version": base_v, "engine_version": engine_version,
+                         "previous_stage": cur, "definition_changed": base_v != hypothesis_version(h)}
         st["status"][h["id"]] = "registered"
         st["promoted"].pop(h["id"], None)
         log_experiment({"hypothesis_id": h["id"], "stage": "requeued", "reason": reason,
-                        "engine_version": engine_version, "previous_stage": cur})
+                        "engine_version": engine_version, "previous_stage": cur,
+                        "definition_changed": pend[h["id"]]["definition_changed"]})
         ids.append(h["id"])
     save_state(st)
     return ids
+
+
+def versions_at(sha: str) -> dict:
+    """hypothesis_version of every hypothesis as registered at git commit `sha`."""
+    import subprocess
+    out = {}
+    for f in ("config/hypotheses.yaml", "results/auto_hypotheses.yaml"):
+        txt = subprocess.run(["git", "show", f"{sha}:{f}"], capture_output=True, text=True, cwd=ROOT).stdout
+        for h in ((yaml.safe_load(txt) or {}) if txt else {}) and (
+                yaml.safe_load(txt)["hypotheses"] if f.startswith("config") else yaml.safe_load(txt)) or []:
+            out[h["id"]] = hypothesis_version(h)
+    return out

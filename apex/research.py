@@ -107,11 +107,14 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
                "bootstrap": ev.bootstrap, "holdout": ev.holdout, "regimes": ev.regimes,
                "survivorship_biased": h["survivorship_biased"], "seconds": round(time.time() - t1, 1),
                "data": panel.meta.get("source")}
+        if h.get("comparators") and ev.wf_returns is not None and len(ev.wf_returns):
+            rec["comparators"] = _comparators(h, panel, benches, ev.wf_returns)
         registry.log_experiment(rec)
         if ev.wf_returns is not None and len(ev.wf_returns):
             p = registry.RES / "streams"
             p.mkdir(exist_ok=True)
-            ev.wf_returns.rename("r").to_frame().to_parquet(p / f"{h['id']}.parquet")
+            pd.Series(ev.wf_returns.values, index=ev.wf_returns.index, name="r").to_frame().to_parquet(
+                p / f"{h['id']}.parquet")
         if ev.stage in ("validated_wf", "validated_holdout"):
             for u in FOLLOWUP_MAP.get(h["universe"], []):
                 registry.register_followup(h, u, {x["id"] for x in hyps})
@@ -168,6 +171,28 @@ def _benchmark(h: dict, panel: Panel, benches: dict):
         sub = panel.subset([spec])
         return sub.returns[spec].fillna(0), spec
     raise ValueError(f"unknown benchmark {spec} for {h['id']}")
+
+
+def _comparators(h: dict, panel: Panel, benches: dict, oos: pd.Series) -> dict:
+    """Diagnostic comparisons over the same out-of-sample bars (not gates)."""
+    from . import stats as st_
+    P = 365 if h["asset_class"] == "crypto" else 252
+    out = {"strategy": {k: st_.metrics(oos, periods=P)[k] for k in ("cagr", "sharpe", "max_dd")}}
+    for spec in h["comparators"]:
+        try:
+            if str(spec).startswith("stream:"):
+                f = registry.RES / "streams" / f"{spec[7:]}.parquet"
+                if not f.exists():
+                    out[spec] = "unavailable (not yet run under this engine)"
+                    continue
+                s_ = pd.read_parquet(f)["r"]
+            else:
+                s_, _ = _benchmark(dict(h, benchmark=spec), panel, benches)
+            s_ = s_.reindex(oos.index).fillna(0)
+            out[spec] = {k: st_.metrics(s_, periods=P)[k] for k in ("cagr", "sharpe", "max_dd")}
+        except Exception as e:  # noqa: BLE001
+            out[spec] = f"error: {e!r}"[:120]
+    return out
 
 
 def _streams(ids):

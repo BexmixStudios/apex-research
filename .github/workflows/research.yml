@@ -9,6 +9,9 @@ on:
       budget:
         description: "time budget in seconds"
         default: "1500"
+      max:
+        description: "maximum experiments in this cycle"
+        default: "40"
   push:
     paths: ["apex/**", "config/**", "tests/**", "scripts/**", ".github/**"]
 
@@ -53,11 +56,11 @@ jobs:
         run: |
           BUDGET=${{ github.event.inputs.budget || '1500' }}
           if [ "$(date -u +%u)" = "6" ]; then BUDGET=4500; fi
-          python -m apex.cli cycle --budget "$BUDGET" --max 40
+          python -m apex.cli cycle --budget "$BUDGET" --max "${{ github.event.inputs.max || '40' }}"
       - name: Commit results
         run: |
           python scripts/privacy_check.py
           git config user.name "apex-research-bot"
           git config user.email "apex-research-bot@users.noreply.github.com"
           git add results data/intraday
-          git diff --cached --quiet || git commit -m "research cycle $(date -u +%F)" && git push
+          git diff --cached --quiet || git commit -m "research cycle $(date -u +%F)" && git push origin HEAD:${GITHUB_REF_NAME}
