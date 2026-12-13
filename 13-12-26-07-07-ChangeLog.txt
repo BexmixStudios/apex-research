@@ -1,0 +1,22 @@
+APEX research engine - change log 13-12-26 07:07 UTC
+Branch: research/independent-alpha-expansion-v1   Engine: 2.1.0   Baseline: 9694c71 (engine v1)
+
+Completed
+- Baseline preserved (results/baseline/: manifest with SHA-256, v1 leaderboard, state, streams).
+- AUD-001..AUD-017 investigated; v1 defects reproduced (tests/test_audit_v1_repro.py); confirmed defects fixed with regression tests.
+- Engine 2.0.0 -> 2.0.1 (walk-forward warm-up bug found after the first cycle) -> 2.1.0 (independent red-team fixes).
+- GPT001-GPT006 pre-registered, implemented, causality-tested and run.
+- All 47 runnable hypotheses re-run under engine 2.1.0: 0 validated.
+- Trial accounting corrected to 232 (code-aware versions, retroactive +79).
+- Docs: INDEPENDENT_AUDIT, ENGINE_REMEDIATION, EXECUTION_MODEL_STANDARD, STATISTICAL_VALIDATION_STANDARD,
+  CHATGPT_ALPHA_HYPOTHESES, RESEARCH_AGENT_CHARTER, SMALL_ACCOUNT_FEASIBILITY, RED_TEAM_REPORT,
+  RESEARCH_OPERATIONS, RELEASE_ACCEPTANCE_REPORT.
+
+Unresolved / not done
+- Red team F11 (family-level PBO), F12d/f (delisted assets, crypto volume units), F13 (DSR calibration rule).
+- AUD-017 spec mismatches: re-register H022, H013, H004, H020, H109, H017, H113 as new versions.
+- AUD-005 measured crypto spreads (owner decision).
+- Portfolio module mixed 252/365 calendars.
+- Per-file hashes of cached price data.
+
+Test status: 94 passed, 0 failed.  CI: green.

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 / engine 2.1.0 (2026-12-13, branch research/independent-alpha-expansion-v1, not merged)
+Independent audit and remediation (docs/INDEPENDENT_AUDIT.md, docs/ENGINE_REMEDIATION.md).
+- Engine v2: next-open fills by default; exact self-financing accounting with weight drift; costs on actual
+  traded notional; liquidity-capped partial fills; missing prices untradable; net closed-trade statistics;
+  calendar-aware annualization; crypto base cost 50 bps per side with 25/50/95/150 stress.
+- Statistics: drawdown from initial capital; bounded stationary bootstrap; risk of ruin split into drawdown
+  breach, capital impairment and wipe-out.
+- Validation: fail-closed test statuses; volatility-matched SPA (plus asset-class default); reconstructed
+  walk-forward path; risk classes with a -50% gate; cost-stress and fill-delay gates; holdout never reopened,
+  append-only holdout ledger, pseudo-historical class; tiers 0-5 and a provisional deployment-review profile.
+- Accounting: code-aware hypothesis versions; count-by-default replications; +79 retroactive trials (232 total).
+- New: NYSE session calendar; GPT001-GPT006 (attribution chatgpt) pre-registered and tested; H023/H106/H106b
+  re-registered with correct benchmarks; crypto universe flagged survivorship-biased.
+- Results: 0 validated under engines 2.0.0, 2.0.1 and 2.1.0. Engine 2.0.0 and 2.0.1 records are kept and superseded.
+- Tests: 94 (was 46). Calibration: 0/48 false positives; power 0/0/3/4.
+
+
 ## 0.3.0 (2026-12-12)
 The research queue was empty (every registered hypothesis tested, the rest blocked by data), so this
 release adds new ideas that need only the daily data the runner already downloads.
