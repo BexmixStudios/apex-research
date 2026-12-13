@@ -1,16 +1,17 @@
 {
- "engine_version": "2.0.0",
- "seconds": 76,
+ "engine_version": "2.0.1",
+ "seconds": 79,
  "noise_experiments": 48,
  "noise_validated": 0,
  "noise_stage_counts": {
-  "rejected_validation": 28,
-  "rejected_screen": 20
+  "rejected_validation": 23,
+  "rejected_screen": 20,
+  "rejected_wf": 5
  },
  "power_validated_by_strength": {
   "0.0": "0/4",
   "0.2": "0/4",
-  "0.4": "4/4",
+  "0.4": "3/4",
   "0.6": "4/4"
  },
  "noise": [
@@ -27,7 +28,7 @@
   {
    "seed": 0,
    "strategy": "rsi2",
-   "stage": "rejected_validation"
+   "stage": "rejected_wf"
   },
   {
    "seed": 0,
@@ -57,7 +58,7 @@
   {
    "seed": 1,
    "strategy": "rsi2",
-   "stage": "rejected_validation"
+   "stage": "rejected_wf"
   },
   {
    "seed": 1,
@@ -177,7 +178,7 @@
   {
    "seed": 5,
    "strategy": "rsi2",
-   "stage": "rejected_validation"
+   "stage": "rejected_wf"
   },
   {
    "seed": 5,
@@ -207,7 +208,7 @@
   {
    "seed": 6,
    "strategy": "rsi2",
-   "stage": "rejected_validation"
+   "stage": "rejected_wf"
   },
   {
    "seed": 6,
@@ -237,7 +238,7 @@
   {
    "seed": 7,
    "strategy": "rsi2",
-   "stage": "rejected_validation"
+   "stage": "rejected_wf"
   },
   {
    "seed": 7,
@@ -272,7 +273,7 @@
    "strength": 0.0,
    "seed": 2,
    "stage": "rejected_validation",
-   "wf_sharpe": 0.309852952914781
+   "wf_sharpe": 0.1743401434993007
   },
   {
    "strength": 0.0,
@@ -284,73 +285,73 @@
    "strength": 0.2,
    "seed": 0,
    "stage": "rejected_validation",
-   "wf_sharpe": 1.0518096631490856
+   "wf_sharpe": 1.1302184837624318
   },
   {
    "strength": 0.2,
    "seed": 1,
    "stage": "rejected_validation",
-   "wf_sharpe": 1.0949829342158406
+   "wf_sharpe": 0.9059656722998222
   },
   {
    "strength": 0.2,
    "seed": 2,
    "stage": "rejected_validation",
-   "wf_sharpe": 0.6936488134952575
+   "wf_sharpe": 0.5097782055210116
   },
   {
    "strength": 0.2,
    "seed": 3,
    "stage": "rejected_validation",
-   "wf_sharpe": 1.259044345838254
+   "wf_sharpe": 1.4393532703122958
   },
   {
    "strength": 0.4,
    "seed": 0,
    "stage": "validated_holdout",
-   "wf_sharpe": 2.3814893000687265
+   "wf_sharpe": 2.466349580029172
   },
   {
    "strength": 0.4,
    "seed": 1,
    "stage": "validated_holdout",
-   "wf_sharpe": 2.396380342861212
+   "wf_sharpe": 2.192890410158373
   },
   {
    "strength": 0.4,
    "seed": 2,
-   "stage": "validated_holdout",
-   "wf_sharpe": 1.5773921107311093
+   "stage": "rejected_validation",
+   "wf_sharpe": 1.4998093750432306
   },
   {
    "strength": 0.4,
    "seed": 3,
    "stage": "validated_holdout",
-   "wf_sharpe": 2.1599702668793506
+   "wf_sharpe": 2.3228907914572865
   },
   {
    "strength": 0.6,
    "seed": 0,
    "stage": "validated_holdout",
-   "wf_sharpe": 4.165532454918664
+   "wf_sharpe": 4.294035276990687
   },
   {
    "strength": 0.6,
    "seed": 1,
    "stage": "validated_holdout",
-   "wf_sharpe": 4.026121968938662
+   "wf_sharpe": 3.840459792021167
   },
   {
    "strength": 0.6,
    "seed": 2,
    "stage": "validated_holdout",
-   "wf_sharpe": 3.9099840984839815
+   "wf_sharpe": 3.867371850085427
   },
   {
    "strength": 0.6,
    "seed": 3,
    "stage": "validated_holdout",
-   "wf_sharpe": 3.815561987115103
+   "wf_sharpe": 3.932412984203218
   }
  ],
  "benchmark": "equal-weight synthetic universe (volatility-matched in SPA)"
