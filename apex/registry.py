@@ -148,13 +148,55 @@ def git_sha() -> str:
         return "unknown"
 
 
-def hypothesis_version(h: dict) -> str:
-    """Hash of the pre-registered definition: any change to strategy, universe, grid, session or fill
-    is a new hypothesis version whose trials count again."""
+STRATEGY_SRC = ROOT / "apex" / "strategies" / "__init__.py"
+
+
+def strategy_code_hash(name: str, source: str | None = None) -> str:
+    """Hash of the source of strategy `name` plus every module-level helper it reaches (transitively),
+    parsed from `source` (default: the current strategies module). Code changes therefore change the
+    hypothesis version and their trials count (red team F1)."""
+    import ast
     import hashlib
-    keys = ("strategy", "universe", "params", "session", "fill", "benchmark", "train_years")
-    blob = json.dumps({k: h.get(k) for k in keys}, sort_keys=True, default=str)
-    return hashlib.sha256(blob.encode()).hexdigest()[:12]
+    src = source if source is not None else STRATEGY_SRC.read_text()
+    tree = ast.parse(src)
+    funcs, target = {}, None
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            funcs[node.name] = node
+            for d in node.decorator_list:
+                if (isinstance(d, ast.Call) and getattr(d.func, "id", None) == "strategy" and d.args
+                        and isinstance(d.args[0], ast.Constant) and d.args[0].value == name):
+                    target = node
+    if target is None:
+        return "missing"
+    seen, stack, parts = set(), [target.name], []
+    while stack:
+        fn = stack.pop()
+        if fn in seen or fn not in funcs:
+            continue
+        seen.add(fn)
+        parts.append(ast.get_source_segment(src, funcs[fn]) or "")
+        stack += [n.id for n in ast.walk(funcs[fn]) if isinstance(n, ast.Name) and n.id in funcs]
+    return hashlib.sha256("\n".join(sorted(parts)).encode()).hexdigest()[:12]
+
+
+def hypothesis_version(h: dict, code_hash: str | None = None, universe_symbols: list | None = None,
+                       holdout_start: str | None = None) -> str:
+    """Hash of the full tested definition: registry fields (strategy, universe, grid, session, fill,
+    benchmark, training window, capital), the resolved universe symbols, the holdout start and the
+    strategy's code. Any change is a new hypothesis version whose trials count again."""
+    import hashlib
+    keys = ("strategy", "universe", "params", "session", "fill", "benchmark", "train_years", "capital")
+    blob = {k: h.get(k) for k in keys}
+    blob["symbols"] = universe_symbols if universe_symbols is not None else h.get("universe_symbols")
+    if holdout_start is None:
+        try:
+            holdout_start = yaml.safe_load((CFG / "universes.yaml").read_text()).get("holdout_start")
+        except Exception:  # noqa: BLE001
+            holdout_start = None
+    blob["holdout_start"] = str(holdout_start)
+    blob["code"] = code_hash if code_hash is not None else (strategy_code_hash(h["strategy"]) if h.get("strategy") else None)
+    return hashlib.sha256(json.dumps(blob, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
 def record_holdout_access(h: dict, params: dict, engine_version: str):
@@ -184,12 +226,16 @@ def requeue_for_engine(engine_version: str, reason: str, baseline_versions: dict
         cur = st["status"].get(h["id"])
         if cur is None or cur in ("blocked_data",) or not h.get("strategy"):
             continue
+        if cur == "error" and not any(r.get("hypothesis_id") == h["id"] and r.get("stage") not in ("error", "requeued")
+                                      for r in _records()):
+            continue              # never completed: it is simply still registered, trials count when it runs
         if st.get("engine_versions", {}).get(h["id"]) == engine_version:
             continue
         if h["id"] in pend:       # already queued (keep its original replication/new-version decision)
             st["status"][h["id"]] = "registered"
             continue
-        base_v = (baseline_versions or {}).get(h["id"], hypothesis_version(h))
+        # default is to COUNT: a replication needs positive evidence that this exact version was tested
+        base_v = (baseline_versions or {}).get(h["id"]) or _last_tested_version(h["id"]) or "unknown"
         pend[h["id"]] = {"hypothesis_version": base_v, "engine_version": engine_version,
                          "previous_stage": cur, "definition_changed": base_v != hypothesis_version(h)}
         st["status"][h["id"]] = "registered"
@@ -202,13 +248,39 @@ def requeue_for_engine(engine_version: str, reason: str, baseline_versions: dict
     return ids
 
 
+def _records() -> list[dict]:
+    if not EXP.exists():
+        return []
+    return [json.loads(x) for x in EXP.read_text().splitlines() if x.strip()]
+
+
+def _last_tested_version(hid: str) -> str | None:
+    """hypothesis_version recorded by the last completed experiment of `hid` (None if never recorded)."""
+    v = None
+    for r in _records():
+        if r.get("hypothesis_id") == hid and r.get("stage") not in ("error", "requeued") and r.get("hypothesis_version"):
+            v = r["hypothesis_version"]
+    return v
+
+
 def versions_at(sha: str) -> dict:
-    """hypothesis_version of every hypothesis as registered at git commit `sha`."""
+    """Full hypothesis_version (incl. strategy code, symbols, holdout start) of every hypothesis as it
+    existed at git commit `sha`. Raises if the commit cannot be read."""
     import subprocess
+
+    def show(f):
+        r = subprocess.run(["git", "show", f"{sha}:{f}"], capture_output=True, text=True, cwd=ROOT)
+        return r.stdout if r.returncode == 0 else None
+    cfg, src = show("config/hypotheses.yaml"), show("apex/strategies/__init__.py")
+    uni_txt = show("config/universes.yaml")
+    if not cfg or not src or not uni_txt:
+        raise ValueError(f"cannot read baseline commit {sha}")
+    uni = yaml.safe_load(uni_txt)
+    hyps = yaml.safe_load(cfg)["hypotheses"] + (yaml.safe_load(show("results/auto_hypotheses.yaml") or "") or [])
     out = {}
-    for f in ("config/hypotheses.yaml", "results/auto_hypotheses.yaml"):
-        txt = subprocess.run(["git", "show", f"{sha}:{f}"], capture_output=True, text=True, cwd=ROOT).stdout
-        for h in ((yaml.safe_load(txt) or {}) if txt else {}) and (
-                yaml.safe_load(txt)["hypotheses"] if f.startswith("config") else yaml.safe_load(txt)) or []:
-            out[h["id"]] = hypothesis_version(h)
+    for h in hyps:
+        if not h.get("strategy"):
+            continue
+        syms = uni["universes"].get(h["universe"], {}).get("symbols")
+        out[h["id"]] = hypothesis_version(h, strategy_code_hash(h["strategy"], src), syms, uni.get("holdout_start"))
     return out
