@@ -164,6 +164,7 @@ hypotheses:
     universe: leveraged
     prior: 0.3
     params: {target: [0.3, 0.45], window: [20], asset: [TQQQ]}
+    benchmark: TQQQ   # v2: the claim is about TQQQ's own return per unit of risk (was SPY)
   - id: H024
     family: stock_cross_sectional_momentum
     statement: Mega-cap momentum (6-12m, skip 1m) persists. SURVIVORSHIP-BIASED universe, exploratory only.
@@ -213,6 +214,7 @@ hypotheses:
     strategy: funding_filter
     universe: crypto_perp
     train_years: 1   # Deribit history starts 2018-19; tiny grid, so a 1-year training window is pre-registered
+    benchmark: equal_weight   # v2: holds BTC and ETH, so compare to 50/50 BTC/ETH (was BTC)
     prior: 0.3
     params: {z_window: [60, 120], z_exit: [1.0, 2.0], trend: [0]}
   - id: H106b
@@ -221,6 +223,7 @@ hypotheses:
     strategy: funding_contrarian
     universe: crypto_perp
     train_years: 1
+    benchmark: equal_weight   # v2 (was BTC)
     prior: 0.25
     params: {z_window: [90], z_entry: [-1.5, -2.0], hold: [5, 10]}
   - {id: H101, family: post_earnings_drift, statement: "Stocks keep drifting in the direction of earnings surprises (PEAD).", strategy: null, universe: megacap_stocks, prior: 0.35, status: blocked_data, blocker: "SEC EDGAR requires a real contact email in every request; that cannot go in a public repo (would need a private Actions secret)"}
@@ -278,3 +281,150 @@ hypotheses:
     universe: crypto_perp
     prior: 0.3
     params: {lookback: [28, 56], top: [1], rebalance: [7]}
+  # --- registered 2026-12-13, engine v2: independently proposed in the ChatGPT audit (attribution: chatgpt).
+  # Pre-registration fields are fixed before any test; validation uses docs/STATISTICAL_VALIDATION_STANDARD.md.
+  - id: GPT001
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: crypto_risk_managed_xs_momentum
+    statement: Risk-adjusted cross-sectional crypto momentum with an absolute-momentum filter, a portfolio volatility target and a 50% per-coin cap keeps most of H019's return with far smaller drawdowns after realistic spreads.
+    rationale: Crypto momentum is documented (Liu-Tsyvinski-Wu 2022) but crash-prone; scaling exposure by volatility and holding cash when nothing trends should cut left-tail risk (Barroso-Santa-Clara 2015 analogue).
+    null: The strategy does not beat volatility-matched BTC buy-and-hold after costs.
+    data: daily closes of the 10-coin crypto universe (SURVIVORSHIP-BIASED; results cap at validated_wf_biased)
+    signal: 28-day log return / 28-day realized vol (365-day annualization); positive 28-day return required; top 2; equal weight capped at 50%; portfolio vol estimated conservatively (correlation 1); scaled to target; weekly rebalance
+    execution: next-open fill (continuous market, UTC daily bars); crypto costs base 50 bps per side, stress 25/95/150
+    strategy: crypto_rm_momentum
+    universe: crypto
+    benchmark: BTC-USD
+    comparators: [ETH-USD, equal_weight, "stream:H019", "stream:H112"]
+    risk_controls: long-only, no leverage, max 50% per coin, cash otherwise
+    failure_conditions: drawdowns still beyond -50%; alpha vanishes at 95 bps per side; no better than H112 (vol-managed BTC)
+    lineage: [H018, H019, H020, H112, H116]
+    planned_trials: 2
+    prior: 0.3
+    params: {lookback: [28], vol_lookback: [28], top: [2], port_vol_target: [0.30, 0.45], max_weight: [0.5], rebalance: [7]}
+  - id: GPT002a
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: cross_asset_residual_convergence
+    statement: When a follower ETF lags what its economically linked leader implies (large negative standardized residual), it catches up over the next 5 sessions.
+    rationale: Slow information diffusion across related markets (Hong-Torous-Valkanov 2007; Cohen-Frazzini 2008 economic links).
+    null: Follower returns after large residuals are no better than volatility-matched SPY.
+    data: daily closes of USO, JETS (2015+), TLT, QQQ, UUP, GLD, CPER (2011+), XLI, SMH; US-listed, same session hours; USO/CPER are futures-based (roll effects)
+    signal: rolling 126-session OLS of follower on leader returns using prior bars only; residual z-score beyond -z; hold 5 sessions; long-only, 1/5 per pair
+    execution: next-open fill; ETF costs 1x/2x/3x
+    strategy: residual_divergence
+    universe: cross_asset
+    lineage: [H013]
+    planned_trials: 2
+    prior: 0.15
+    params: {pairs: ["USO>JETS,TLT>QQQ,UUP>GLD,CPER>XLI,SMH>QQQ"], window: [126], z: [1.5, 2.0], hold: [5], direction: [convergence]}
+  - id: GPT002b
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: cross_asset_residual_continuation
+    statement: When a follower ETF outruns what its leader implies (large positive standardized residual), it keeps outperforming over the next 5 sessions. Registered separately from GPT002a so the profitable direction is never chosen after the fact.
+    rationale: Under-reaction to follower-specific news; the opposite of GPT002a.
+    null: as GPT002a
+    data: as GPT002a
+    signal: as GPT002a with residual z-score beyond +z
+    execution: as GPT002a
+    strategy: residual_divergence
+    universe: cross_asset
+    lineage: [H013, GPT002a]
+    planned_trials: 2
+    prior: 0.15
+    params: {pairs: ["USO>JETS,TLT>QQQ,UUP>GLD,CPER>XLI,SMH>QQQ"], window: [126], z: [1.5, 2.0], hold: [5], direction: [continuation]}
+  - id: GPT003
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: residual_momentum
+    statement: Sector ETFs ranked by 63-session market-residual momentum (beta and intercept from the prior 126 sessions) outperform raw-momentum selections per unit of risk.
+    rationale: Residual momentum is less exposed to momentum crashes (Blitz-Huij-Martens 2011).
+    null: The strategy does not beat volatility-matched SPY; residual ranking adds nothing over raw momentum (H003).
+    data: daily closes of us_sectors (ETFs; no survivorship issue)
+    signal: residual = r_i - a_i - b_i * r_SPY with a_i, b_i from the prior 126 sessions; score = 63-session residual sum > 0; top 3 equal weight; monthly (21-session) rebalance
+    execution: next-open fill; ETF costs 1x/2x/3x
+    strategy: residual_momentum
+    universe: us_sectors
+    comparators: [equal_weight, "stream:H003"]
+    lineage: [H108, H003]
+    planned_trials: 1
+    prior: 0.3
+    params: {market: [SPY], beta_window: [126], mom_window: [63], top: [3], rebalance: [21]}
+  - id: GPT004a
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: breadth_divergence_deterioration
+    statement: Rising markets accompanied by sharply deteriorating sector participation precede weaker returns, so stepping out of SPY at those times improves risk-adjusted returns.
+    rationale: Narrow leadership is fragile (breadth literature; Zaremba et al. 2021 on sector breadth). Sector-ETF breadth is NOT full stock-market breadth.
+    null: The overlay does not beat volatility-matched SPY buy-and-hold.
+    data: daily closes of us_sectors
+    signal: breadth = share of sector ETFs above their 100-session average; cash while SPY is above its 100-session average and breadth fell by >= 0.25 over 20 sessions; weekly rebalance
+    execution: next-open fill; ETF costs 1x/2x/3x
+    strategy: breadth_overlay
+    universe: us_sectors
+    comparators: ["stream:H113", "stream:H014"]
+    lineage: [H113, H014]
+    planned_trials: 1
+    prior: 0.2
+    params: {market: [SPY], trend: [100], lookback: [20], delta: [0.25], mode: [deterioration], rebalance: [5]}
+  - id: GPT004b
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: breadth_divergence_improvement
+    statement: Improving sector participation while SPY is below trend precedes stronger returns, so adding those periods to simple trend timing improves it.
+    rationale: Broadening participation marks the turn from correction to recovery.
+    null: The overlay does not beat volatility-matched SPY; it adds nothing over plain 100-session trend timing.
+    data: daily closes of us_sectors
+    signal: hold SPY when above its 100-session average, or when breadth rose by >= 0.25 over 20 sessions; weekly rebalance
+    execution: next-open fill; ETF costs 1x/2x/3x
+    strategy: breadth_overlay
+    universe: us_sectors
+    lineage: [H113, H014, GPT004a]
+    planned_trials: 1
+    prior: 0.2
+    params: {market: [SPY], trend: [100], lookback: [20], delta: [0.25], mode: [improvement], rebalance: [5]}
+  - id: GPT005
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: downside_volatility_momentum
+    statement: Ranking sector ETFs by 63-session return per unit of downside semideviation selects more robust trends than raw momentum.
+    rationale: Downside risk is priced differently from upside risk (Ang-Chen-Xing 2006); penalizing it should avoid crash-prone winners.
+    null: The strategy does not beat volatility-matched SPY; any gain is only lower market exposure.
+    data: daily closes of us_sectors
+    signal: score = 63-session return / max(annualized downside semideviation vs 0, 5%); positive return required; top 3; monthly rebalance
+    execution: next-open fill; ETF costs 1x/2x/3x
+    strategy: downside_momentum
+    universe: us_sectors
+    comparators: [equal_weight, "stream:H003", "stream:H010"]
+    planned_trials: 1
+    prior: 0.25
+    params: {lookback: [63], dd_lookback: [63], top: [3], rebalance: [21], floor: [0.05]}
+  - id: GPT006
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: hysteresis_momentum
+    statement: A retention band (keep holdings while they rank in the top 5, buy only into the top 3) keeps more net momentum return than plain top-3 momentum by cutting turnover.
+    rationale: Trading costs eat momentum returns; buffers cut turnover at little signal cost (Novy-Marx-Velikov 2016).
+    null: Net risk-adjusted performance is no better than the identical strategy without hysteresis (GPT006c).
+    data: daily closes of us_sectors
+    signal: 63-session momentum, positive required; top 3, retention band 5; weekly review; equal weight 1/3
+    execution: next-open fill; ETF costs 1x/2x/3x (and the cost stress shows the drag)
+    strategy: hysteresis_momentum
+    universe: us_sectors
+    comparators: ["stream:GPT006c"]
+    planned_trials: 1
+    prior: 0.25
+    params: {lookback: [63], top: [3], retain: [5], rebalance: [5]}
+  - id: GPT006c
+    attribution: chatgpt
+    registered: 2026-12-13
+    family: hysteresis_momentum_control
+    statement: Control for GPT006 - identical top-3 63-session momentum with no retention band. Counted as a trial.
+    strategy: hysteresis_momentum
+    universe: us_sectors
+    planned_trials: 1
+    prior: 0.2
+    params: {lookback: [63], top: [3], retain: [3], rebalance: [5]}
+  - {id: GPT002c, attribution: chatgpt, registered: 2026-12-13, family: crypto_equity_divergence, statement: "Bitcoin vs crypto-equity proxy (e.g. COIN since 2021-04) residual divergence.", strategy: null, universe: cross_asset, prior: 0.15, status: blocked_data, blocker: "no crypto-equity proxy with enough history for 5-year walk-forward plus a 2023+ holdout (COIN lists 2021-04); also BTC trades 24/7 vs equity sessions"}
