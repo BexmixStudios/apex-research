@@ -24,12 +24,21 @@ def strategy(name):
     return deco
 
 
+def _ann(panel: Panel) -> int:
+    return 365 if (panel.close.index.dayofweek >= 5).mean() > 0.1 else 252
+
+
 def _vol(panel: Panel, n=60):
-    return panel.returns.rolling(n, min_periods=n // 2).std() * np.sqrt(252)
+    return panel.returns.rolling(n, min_periods=n // 2).std() * np.sqrt(_ann(panel))
+
+
+def _live(panel: Panel) -> pd.Series:
+    """Number of assets with a price on each date (equal-weight divisor; pre-inception assets excluded)."""
+    return panel.close.notna().sum(axis=1).replace(0, np.nan)
 
 
 def _topk(score: pd.DataFrame, k: int, long_short: bool = False) -> pd.DataFrame:
-    rank = score.rank(axis=1, ascending=False)
+    rank = score.rank(axis=1, ascending=False, method="first")
     n = score.notna().sum(axis=1)
     w = (rank <= k).astype(float).div(k)
     if long_short:
@@ -50,7 +59,7 @@ def tsmom(panel, lookback=252, vol_target=0.15, long_only=True, rebalance=21):
     sig = np.sign(panel.close.pct_change(lookback, fill_method=None))
     if long_only:
         sig = sig.clip(lower=0)
-    w = sig * (vol_target / _vol(panel)).clip(upper=2) / panel.close.shape[1]
+    w = (sig * (vol_target / _vol(panel)).clip(upper=2)).div(_live(panel), axis=0)
     return _rebalance(w.fillna(0), rebalance)
 
 
@@ -62,9 +71,10 @@ def xs_momentum(panel, lookback=126, skip=21, top=3, rebalance=21, long_short=Fa
 
 @strategy("trend_ma")
 def trend_ma(panel, fast=50, slow=200, rebalance=5):
-    f, s = panel.close.rolling(fast).mean(), panel.close.rolling(slow).mean()
-    w = (f > s).astype(float).where(s.notna(), 0)
-    return _rebalance(w.div(w.shape[1]), rebalance)
+    f = panel.close.rolling(fast, min_periods=int(fast * 0.9)).mean()
+    s = panel.close.rolling(slow, min_periods=int(slow * 0.9)).mean()
+    w = ((f > s) & panel.close.notna()).astype(float).where(s.notna(), 0)
+    return _rebalance(w.div(_live(panel), axis=0).fillna(0), rebalance)
 
 
 @strategy("mom_accel")
@@ -88,8 +98,8 @@ def breakout(panel, window=55, exit_window=20):
     state = pd.DataFrame(np.nan, index=panel.close.index, columns=panel.close.columns)
     state[panel.close > hi] = 1.0
     state[panel.close < lo] = 0.0
-    w = state.ffill().fillna(0)
-    return w.div(w.shape[1])
+    w = state.ffill().fillna(0).where(panel.close.notna(), 0)
+    return w.div(_live(panel), axis=0).fillna(0)
 
 
 # ----------------------------------------------------------------- reversion
@@ -167,7 +177,7 @@ def low_vol(panel, window=126, top=3, rebalance=21):
 @strategy("vol_target_market")
 def vol_target_market(panel, target=0.15, window=20, asset=None):
     a = asset or panel.close.columns[0]
-    v = panel.returns[a].rolling(window).std() * np.sqrt(252)
+    v = panel.returns[a].rolling(window).std() * np.sqrt(_ann(panel))
     w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
     w[a] = (target / v).clip(upper=1.0)
     return w.fillna(0)
@@ -336,22 +346,19 @@ def _pick(panel, assets):
 
 
 def _next_bday(idx: pd.DatetimeIndex) -> pd.DatetimeIndex:
-    # weights at t earn the return of the next session; the weekday calendar is known in advance
-    return idx + pd.offsets.BDay(1)
+    # weights at t earn the return of the next NYSE session; the exchange calendar is known in advance
+    from ..calendar import next_session
+    return next_session(idx)
 
 
 @strategy("turn_of_month")
 def turn_of_month(panel, before=1, after=3, assets="SPY,QQQ,IWM"):
-    """Hold equities over the last `before` and first `after` business days of each month
-    (Lakonishok-Smidt 1988, McConnell-Xu 2008). Uses only the weekday calendar, never prices."""
+    """Hold equities over the last `before` and first `after` NYSE sessions of each month
+    (Lakonishok-Smidt 1988, McConnell-Xu 2008). Uses only the exchange calendar, never prices."""
+    from ..calendar import session_position_in_month
     cols = _pick(panel, assets)
     idx = panel.close.index
-    nxt = _next_bday(idx)
-    m_end = (nxt.to_period("M").to_timestamp(how="end")).values.astype("datetime64[D]") + 1
-    m_start = nxt.to_period("M").to_timestamp().values.astype("datetime64[D]")
-    d = nxt.values.astype("datetime64[D]")
-    from_end = np.busday_count(d, m_end)          # 1 = last business day of the month
-    from_start = np.busday_count(m_start, d) + 1  # 1 = first business day of the month
+    from_start, from_end = session_position_in_month(_next_bday(idx))
     on = (from_end <= before) | (from_start <= after)
     w = pd.DataFrame(0.0, index=idx, columns=panel.close.columns)
     w.loc[on, cols] = 1.0 / len(cols)
@@ -373,8 +380,10 @@ def halloween(panel, assets="SPY", months="11,12,1,2,3,4"):
 def vol_managed(panel, asset=None, target=0.15, window=21, rebalance=5, max_lev=1.0):
     """Exposure inversely proportional to recent realized volatility (Moreira-Muir 2017),
     no leverage by default, rebalanced every `rebalance` bars to keep costs down."""
-    a = asset if asset in panel.close.columns else panel.close.columns[0]
-    v = panel.returns[a].rolling(window, min_periods=window).std() * np.sqrt(252)
+    if asset is not None and asset not in panel.close.columns:
+        raise KeyError(f"vol_managed: asset {asset} not in universe")
+    a = asset or panel.close.columns[0]
+    v = panel.returns[a].rolling(window, min_periods=window).std() * np.sqrt(_ann(panel))
     w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
     w[a] = (target / v).clip(upper=max_lev)
     return _rebalance(w.fillna(0), rebalance)
