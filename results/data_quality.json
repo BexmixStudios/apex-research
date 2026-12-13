@@ -130,7 +130,8 @@
   "rows": 3321,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed"
+   "1 rows with missing/non-positive prices removed",
+   "1 OHLC inconsistencies repaired"
   ]
  },
  {
@@ -205,6 +206,7 @@
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed",
+   "1 OHLC inconsistencies repaired",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },
