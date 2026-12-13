@@ -29,3 +29,6 @@ universes:
   crypto_perp:     # coins with Deribit perpetual funding history
     asset_class: crypto
     symbols: [BTC-USD, ETH-USD]
+  cross_asset:     # GPT002 leader/follower proxies (US-listed ETFs: same session hours; futures ETFs carry roll effects)
+    asset_class: etf
+    symbols: [SPY, USO, JETS, TLT, QQQ, UUP, GLD, CPER, XLI, SMH]
