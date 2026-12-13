@@ -1,5 +1,5 @@
 {
- "total_trials": 118,
+ "total_trials": 131,
  "trial_sr": [
   0.028688982985230295,
   0.06794089445996204,
@@ -118,7 +118,20 @@
   0.017758202965021223,
   0.019915808012167767,
   0.008817188249259287,
-  0.011807406016811706
+  0.011807406016811706,
+  0.020145603637433996,
+  0.023022353542085865,
+  0.03108018901054307,
+  0.028949314796990006,
+  0.04813654253092117,
+  0.04903052981061439,
+  0.04579143496580314,
+  0.0506340245388282,
+  0.030398784075830056,
+  0.030555945854215366,
+  0.06452166179334534,
+  0.04614746490420689,
+  0.02538418307316587
  ],
  "holdout_openings": [
   {
@@ -161,10 +174,17 @@
   "H106": "rejected_wf",
   "H103c": "rejected_screen",
   "H109": "rejected_validation",
-  "H106b": "rejected_screen"
+  "H106b": "rejected_screen",
+  "H110": "rejected_screen",
+  "H111": "rejected_validation",
+  "H112": "rejected_validation",
+  "H113": "rejected_validation",
+  "H114": "rejected_validation",
+  "H116": "rejected_validation",
+  "H115": "rejected_validation"
  },
  "promoted": {},
- "cycles": 7,
+ "cycles": 8,
  "family_results": {
   "ensemble": {
    "pass": 0,
@@ -269,6 +289,34 @@
   "overnight_drift": {
    "pass": 0,
    "fail": 1
+  },
+  "turn_of_month": {
+   "pass": 0,
+   "fail": 1
+  },
+  "volatility_managed": {
+   "pass": 0,
+   "fail": 1
+  },
+  "crypto_volatility_managed": {
+   "pass": 0,
+   "fail": 1
+  },
+  "vigilant_asset_allocation": {
+   "pass": 0,
+   "fail": 1
+  },
+  "risk_parity": {
+   "pass": 0,
+   "fail": 1
+  },
+  "crypto_dual_momentum": {
+   "pass": 0,
+   "fail": 1
+  },
+  "seasonality_halloween": {
+   "pass": 0,
+   "fail": 1
   }
  },
  "tested_on": {
@@ -302,6 +350,13 @@
   "H106": "2026-12-08",
   "H103c": "2026-12-08",
   "H109": "2026-12-08",
-  "H106b": "2026-12-08"
+  "H106b": "2026-12-08",
+  "H110": "2026-12-13",
+  "H111": "2026-12-13",
+  "H112": "2026-12-13",
+  "H113": "2026-12-13",
+  "H114": "2026-12-13",
+  "H116": "2026-12-13",
+  "H115": "2026-12-13"
  }
 }
