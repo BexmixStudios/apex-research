@@ -18,8 +18,9 @@ universes:
   leveraged:       # high-volatility vehicles: tests whether edges survive decay and costs
     asset_class: etf
     symbols: [QQQ, TQQQ, SPY, SPXL, SOXL, TMF, UPRO]
-  crypto:
+  crypto:          # SURVIVORSHIP-BIASED: today's surviving large coins, chosen in hindsight (flagged in engine v2)
     asset_class: crypto
+    survivorship_biased: true
     symbols: [BTC-USD, ETH-USD, SOL-USD, XRP-USD, ADA-USD, DOGE-USD, LTC-USD, AVAX-USD, LINK-USD, BCH-USD]
   megacap_stocks:  # SURVIVORSHIP-BIASED (current constituents)
     asset_class: stock
@@ -28,3 +29,6 @@ universes:
   crypto_perp:     # coins with Deribit perpetual funding history
     asset_class: crypto
     symbols: [BTC-USD, ETH-USD]
+  cross_asset:     # GPT002 leader/follower proxies (US-listed ETFs: same session hours; futures ETFs carry roll effects)
+    asset_class: etf
+    symbols: [SPY, USO, JETS, TLT, QQQ, UUP, GLD, CPER, XLI, SMH]

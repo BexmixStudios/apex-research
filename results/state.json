@@ -1,5 +1,5 @@
 {
- "total_trials": 131,
+ "total_trials": 232,
  "trial_sr": [
   0.028688982985230295,
   0.06794089445996204,
@@ -131,7 +131,29 @@
   0.030555945854215366,
   0.06452166179334534,
   0.04614746490420689,
-  0.02538418307316587
+  0.02538418307316587,
+  0.024131332783701227,
+  0.018440280824365173,
+  0.012688301607330827,
+  0.08688542570532591,
+  0.08450957571463613,
+  0.024563165826763034,
+  0.03362597511045475,
+  0.012977780158618156,
+  0.020632250545189912,
+  0.004626978617820453,
+  -0.0004942757626135013,
+  -0.013760889140585982,
+  0.05611152603090983,
+  0.0554440582242359,
+  0.012852563931607785,
+  0.016858796375085333,
+  0.004664165728686965,
+  0.00973399393176562,
+  0.02152279693870981,
+  0.0355363004469172,
+  0.020518134134596248,
+  0.03305547857995379
  ],
  "holdout_openings": [
   {
@@ -181,182 +203,286 @@
   "H113": "rejected_validation",
   "H114": "rejected_validation",
   "H116": "rejected_validation",
-  "H115": "rejected_validation"
+  "H115": "rejected_screen",
+  "GPT003": "rejected_screen",
+  "GPT005": "rejected_screen",
+  "GPT006": "rejected_screen",
+  "GPT001": "rejected_validation",
+  "GPT004a": "rejected_screen",
+  "GPT004b": "rejected_validation",
+  "GPT006c": "rejected_screen",
+  "GPT002a": "rejected_screen",
+  "GPT002b": "rejected_screen"
  },
  "promoted": {},
- "cycles": 9,
+ "cycles": 12,
  "family_results": {
   "ensemble": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "crypto_time_series_momentum": {
    "pass": 1,
-   "fail": 1
+   "fail": 4
   },
   "time_series_momentum": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "adaptive_regime": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "leveraged_vol_target": {
    "pass": 0,
-   "fail": 2
+   "fail": 5
   },
   "stock_cross_sectional_momentum": {
    "pass": 1,
-   "fail": 2
+   "fail": 8
   },
   "cross_sectional_momentum": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "trend_following": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "machine_learning_classification": {
    "pass": 0,
-   "fail": 2
+   "fail": 8
   },
   "mean_reversion": {
    "pass": 0,
-   "fail": 2
+   "fail": 8
   },
   "crypto_trend": {
    "pass": 0,
-   "fail": 2
+   "fail": 5
   },
   "pairs_trading": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "sector_rotation": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "factor_low_volatility": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "breakout": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "dual_momentum": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "crypto_cross_sectional_momentum": {
    "pass": 0,
-   "fail": 2
+   "fail": 5
   },
   "leveraged_trend": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "momentum_acceleration": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "volatility_compression": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "crypto_mean_reversion": {
    "pass": 0,
-   "fail": 2
+   "fail": 5
   },
   "cross_asset_lead_lag": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "gap_reversal": {
    "pass": 0,
-   "fail": 2
+   "fail": 8
   },
   "crypto_funding_rates": {
    "pass": 0,
-   "fail": 2
+   "fail": 7
   },
   "gap_continuation": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "overnight_drift": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "turn_of_month": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "volatility_managed": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "crypto_volatility_managed": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "vigilant_asset_allocation": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "risk_parity": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "crypto_dual_momentum": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
   },
   "seasonality_halloween": {
    "pass": 0,
-   "fail": 1
+   "fail": 4
+  },
+  "residual_momentum": {
+   "pass": 0,
+   "fail": 3
+  },
+  "downside_volatility_momentum": {
+   "pass": 0,
+   "fail": 3
+  },
+  "hysteresis_momentum": {
+   "pass": 0,
+   "fail": 3
+  },
+  "crypto_risk_managed_xs_momentum": {
+   "pass": 0,
+   "fail": 3
+  },
+  "breadth_divergence_deterioration": {
+   "pass": 0,
+   "fail": 3
+  },
+  "breadth_divergence_improvement": {
+   "pass": 0,
+   "fail": 3
+  },
+  "hysteresis_momentum_control": {
+   "pass": 0,
+   "fail": 3
+  },
+  "cross_asset_residual_convergence": {
+   "pass": 0,
+   "fail": 3
+  },
+  "cross_asset_residual_continuation": {
+   "pass": 0,
+   "fail": 3
   }
  },
  "tested_on": {
-  "H017": "2026-12-08",
-  "H018": "2026-12-08",
-  "H001": "2026-12-08",
-  "H014": "2026-12-08",
-  "H023": "2026-12-08",
-  "H024": "2026-12-08",
-  "H002": "2026-12-08",
-  "H004": "2026-12-08",
-  "H015": "2026-12-08",
-  "H006": "2026-12-08",
-  "H020": "2026-12-08",
-  "H008": "2026-12-08",
-  "H003": "2026-12-08",
-  "H007": "2026-12-08",
-  "H010": "2026-12-08",
-  "H012": "2026-12-08",
-  "H011": "2026-12-08",
-  "H019": "2026-12-08",
-  "H022": "2026-12-08",
-  "H005": "2026-12-08",
-  "H009": "2026-12-08",
-  "H021": "2026-12-08",
-  "H016": "2026-12-08",
-  "H013": "2026-12-08",
-  "H024-T-us_sectors": "2026-12-08",
-  "H103": "2026-12-08",
-  "H103b": "2026-12-08",
-  "H106": "2026-12-08",
-  "H103c": "2026-12-08",
-  "H109": "2026-12-08",
-  "H106b": "2026-12-08",
+  "H017": "2026-12-13",
+  "H018": "2026-12-13",
+  "H001": "2026-12-13",
+  "H014": "2026-12-13",
+  "H023": "2026-12-13",
+  "H024": "2026-12-13",
+  "H002": "2026-12-13",
+  "H004": "2026-12-13",
+  "H015": "2026-12-13",
+  "H006": "2026-12-13",
+  "H020": "2026-12-13",
+  "H008": "2026-12-13",
+  "H003": "2026-12-13",
+  "H007": "2026-12-13",
+  "H010": "2026-12-13",
+  "H012": "2026-12-13",
+  "H011": "2026-12-13",
+  "H019": "2026-12-13",
+  "H022": "2026-12-13",
+  "H005": "2026-12-13",
+  "H009": "2026-12-13",
+  "H021": "2026-12-13",
+  "H016": "2026-12-13",
+  "H013": "2026-12-13",
+  "H024-T-us_sectors": "2026-12-13",
+  "H103": "2026-12-13",
+  "H103b": "2026-12-13",
+  "H106": "2026-12-13",
+  "H103c": "2026-12-13",
+  "H109": "2026-12-13",
+  "H106b": "2026-12-13",
   "H110": "2026-12-13",
   "H111": "2026-12-13",
   "H112": "2026-12-13",
   "H113": "2026-12-13",
   "H114": "2026-12-13",
   "H116": "2026-12-13",
-  "H115": "2026-12-13"
+  "H115": "2026-12-13",
+  "GPT003": "2026-12-13",
+  "GPT005": "2026-12-13",
+  "GPT006": "2026-12-13",
+  "GPT001": "2026-12-13",
+  "GPT004a": "2026-12-13",
+  "GPT004b": "2026-12-13",
+  "GPT006c": "2026-12-13",
+  "GPT002a": "2026-12-13",
+  "GPT002b": "2026-12-13"
+ },
+ "replication_pending": {},
+ "engine_versions": {
+  "GPT003": "2.1.0",
+  "GPT005": "2.1.0",
+  "GPT006": "2.1.0",
+  "H017": "2.1.0",
+  "GPT001": "2.1.0",
+  "GPT004a": "2.1.0",
+  "GPT004b": "2.1.0",
+  "GPT006c": "2.1.0",
+  "H018": "2.1.0",
+  "H110": "2.1.0",
+  "H001": "2.1.0",
+  "H014": "2.1.0",
+  "H024": "2.1.0",
+  "H111": "2.1.0",
+  "H112": "2.1.0",
+  "H113": "2.1.0",
+  "H114": "2.1.0",
+  "H116": "2.1.0",
+  "H024-T-us_sectors": "2.1.0",
+  "H002": "2.1.0",
+  "H004": "2.1.0",
+  "H115": "2.1.0",
+  "H008": "2.1.0",
+  "GPT002a": "2.1.0",
+  "GPT002b": "2.1.0",
+  "H003": "2.1.0",
+  "H010": "2.1.0",
+  "H012": "2.1.0",
+  "H011": "2.1.0",
+  "H022": "2.1.0",
+  "H023": "2.1.0",
+  "H103c": "2.1.0",
+  "H109": "2.1.0",
+  "H015": "2.1.0",
+  "H006": "2.1.0",
+  "H020": "2.1.0",
+  "H005": "2.1.0",
+  "H009": "2.1.0",
+  "H103": "2.1.0",
+  "H103b": "2.1.0",
+  "H007": "2.1.0",
+  "H019": "2.1.0",
+  "H021": "2.1.0",
+  "H106b": "2.1.0",
+  "H013": "2.1.0",
+  "H016": "2.1.0",
+  "H106": "2.1.0"
  }
 }

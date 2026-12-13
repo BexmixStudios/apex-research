@@ -120,6 +120,11 @@ def test_data_validation_repairs():
 
 
 # ------------------------------------------- research process on known truths
+def _ew(pan):
+    """Equal-weight buy-and-hold of the synthetic universe: the benchmark for synthetic tests."""
+    return pan.returns.mean(axis=1).fillna(0)
+
+
 def _hyp(strategy, params, **kw):
     return {"id": f"T-{strategy}", "family": "test", "strategy": strategy, "params": params,
             "asset_class": "etf", **kw}
@@ -133,7 +138,8 @@ def test_no_false_discoveries_on_noise():
         for strat, params in [("xs_momentum", {"lookback": [63, 126, 252], "top": [2, 3]}),
                               ("tsmom", {"lookback": [63, 126, 252]}),
                               ("rsi2", {"entry": [5, 10, 20]}), ("trend_ma", {"fast": [20, 50], "slow": [100, 200]})]:
-            ev = evaluate(_hyp(strat, params), pan, "2020-06-01", n_trials_global=50, trial_sr_var=None)
+            ev = evaluate(_hyp(strat, params), pan, "2020-06-01", n_trials_global=50, trial_sr_var=None,
+                          benchmark=_ew(pan))
             if ev.stage.startswith("validated"):
                 validated.append((seed, strat))
     assert len(validated) <= 1, f"false discoveries: {validated}"
@@ -142,7 +148,7 @@ def test_no_false_discoveries_on_noise():
 def test_detects_planted_momentum_edge():
     pan = synthetic_panel(n_assets=12, n_days=2520, seed=7, edge={"kind": "momentum", "strength": 0.6})
     ev = evaluate(_hyp("xs_momentum", {"lookback": [21, 63], "skip": [0], "top": [3], "rebalance": [5]}),
-                  pan, "2020-06-01", n_trials_global=10, trial_sr_var=None, open_holdout=True)
+                  pan, "2020-06-01", n_trials_global=10, trial_sr_var=None, open_holdout=True, benchmark=_ew(pan))
     assert ev.stage in ("validated_wf", "validated_holdout"), (ev.stage, ev.reasons, ev.wf.get("sharpe"))
 
 
@@ -166,7 +172,8 @@ def test_load_panel_mixed_calendars(tmp_path):
 def test_survivorship_biased_universe_cannot_be_promoted():
     pan = synthetic_panel(n_assets=12, n_days=2520, seed=7, edge={"kind": "momentum", "strength": 0.6})
     ev = evaluate(_hyp("xs_momentum", {"lookback": [21, 63], "skip": [0], "top": [3], "rebalance": [5]},
-                       survivorship_biased=True), pan, "2020-06-01", 10, None, open_holdout=True)
+                       survivorship_biased=True), pan, "2020-06-01", 10, None, open_holdout=True,
+                  benchmark=_ew(pan))
     assert ev.stage == "validated_wf_biased" and not ev.holdout
 
 
@@ -237,16 +244,22 @@ def test_funding_strategies_causal_and_active():
 
 
 def test_turn_of_month_calendar():
-    """Holds exactly the last business day and first 3 business days of each month (next-session returns)."""
-    pan = synthetic_panel(n_assets=2, n_days=260, seed=8)
-    for n in ("close", "open", "high", "low", "volume"):
-        getattr(pan, n).columns = ["SPY", "TLT"]
+    """AUD-016: holds the last NYSE session and the first 3 NYSE sessions of each month, using the exchange
+    calendar (holidays skipped), with next-session attribution."""
+    from apex.calendar import next_session, sessions
+    idx = sessions("2019-12-02", "2020-12-31")
+    rng = np.random.default_rng(0)
+    c = pd.DataFrame(100 * np.exp(np.cumsum(rng.normal(0, 0.01, (len(idx), 2)), axis=0)), idx, ["SPY", "TLT"])
+    pan = Panel(c, c, c, c, c * 0 + 1e6)
     w = REGISTRY["turn_of_month"](pan, before=1, after=3, assets="SPY")
-    earned = pd.DatetimeIndex(w.index[w["SPY"] > 0]) + pd.offsets.BDay(1)
-    bdays = pd.bdate_range(pan.close.index[0], pan.close.index[-1] + pd.offsets.BDay(1))
-    by_month = pd.Series(bdays, index=bdays).groupby(bdays.to_period("M"))
+    earned = set(next_session(w.index[w["SPY"] > 0]))
+    s = pd.Series(idx, index=idx)
     want = set()
-    for _, d in by_month:
+    for _, d in s.groupby(idx.to_period("M")):
         want |= set(d.iloc[:3]) | set(d.iloc[-1:])
-    assert set(earned) <= want and len(set(earned)) >= len(want) - 4
+    want = {d for d in want if d > idx[0]}
+    assert earned - {next_session(pd.DatetimeIndex([idx[-1]]))[0]} == want
+    # January 2020: Jan 1 is a holiday, so the first three sessions are Jan 2, 3 and 6
+    assert {pd.Timestamp("2020-01-02"), pd.Timestamp("2020-01-03"), pd.Timestamp("2020-01-06")} <= earned
+    assert pd.Timestamp("2020-01-07") not in earned
     assert (w["TLT"] == 0).all()

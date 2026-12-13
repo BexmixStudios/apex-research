@@ -15,6 +15,7 @@ import pandas as pd
 
 from . import paper, portfolio, registry, report, stats
 from .data import Panel, load_panel
+from .backtest import ENGINE_VERSION
 from .regime import breadth, mixture_regime, regime_accuracy, rule_regime
 from .validation import evaluate
 
@@ -65,24 +66,42 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
             continue
         h = dict(h, universe_symbols=[s for s in h["universe_symbols"] if s in have])
         sr_var = float(np.var(state["trial_sr"])) if len(state["trial_sr"]) > 10 else None
-        b = benches.get(h["asset_class"])
+        b, bname = _benchmark(h, panel, benches)
+        hv = registry.hypothesis_version(h)
+        pend = state.setdefault("replication_pending", {}).get(h["id"])
+        replication = bool(pend and pend.get("hypothesis_version") == hv)
         t1 = time.time()
         try:
-            ev = evaluate(h, panel, holdout, state["total_trials"], sr_var, b,
-                          open_holdout=open_holdout, regime_labels=labels)
+            dflt = benches.get(h["asset_class"])
+            n_open = sum(o["id"] == h["id"] for o in state.get("holdout_openings", []))
+            ev = evaluate(h, panel, holdout, state["total_trials"], sr_var, b, default_benchmark=dflt,
+                          previous_holdout_openings=n_open,
+                          open_holdout=open_holdout, regime_labels=labels, count_trials=not replication,
+                          ledger=lambda hh, pp: registry.record_holdout_access(hh, pp, ENGINE_VERSION))
         except Exception as e:  # noqa: BLE001
             registry.log_experiment({"hypothesis_id": h["id"], "stage": "error", "error": repr(e)})
             state["status"][h["id"]] = "error"
             continue
-        state["total_trials"] += ev.n_trials
-        state["trial_sr"] += [x for x in ev.trial_sr if np.isfinite(x)]
+        if not replication:
+            state["total_trials"] += ev.n_trials
+            state["trial_sr"] += [x for x in ev.trial_sr if np.isfinite(x)]
+        state["replication_pending"].pop(h["id"], None)
+        state.setdefault("engine_versions", {})[h["id"]] = ENGINE_VERSION
         if ev.holdout:
             state["holdout_openings"].append({"id": h["id"], "date": str(date.today())})
         state["status"][h["id"]] = ev.stage
         state.setdefault("tested_on", {})[h["id"]] = str(date.today())
         fam = state["family_results"].setdefault(h["family"], {"pass": 0, "fail": 0})
         fam["pass" if ev.stage.startswith("validated") else "fail"] += 1
-        rec = {"hypothesis_id": h["id"], "family": h["family"], "universe": h["universe"],
+        rec = {"hypothesis_id": h["id"], "hypothesis_version": hv, "engine_version": ENGINE_VERSION,
+               "git_sha": registry.git_sha(), "attribution": h.get("attribution", "claude"),
+               "registered": str(h.get("registered", "")), "replication": replication,
+               "replication_of_stage": (pend or {}).get("previous_stage"),
+               "trials_added": 0 if replication else ev.n_trials, "benchmark": bname,
+               "fill": h.get("fill", "next_open"), "cost_model": (ev.screen.get("execution") or {}).get("cost_scenario"),
+               "holdout_status": "opened" if ev.holdout else "sealed",
+               "red_team_status": "not_reviewed", "promotion_status": ev.stage,
+               "family": h["family"], "universe": h["universe"],
                "strategy": h["strategy"], "stage": ev.stage, "reasons": ev.reasons,
                "n_trials": ev.n_trials, "total_trials_after": state["total_trials"],
                "best_params": ev.best_params, "screen": ev.screen,
@@ -91,11 +110,14 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
                "bootstrap": ev.bootstrap, "holdout": ev.holdout, "regimes": ev.regimes,
                "survivorship_biased": h["survivorship_biased"], "seconds": round(time.time() - t1, 1),
                "data": panel.meta.get("source")}
+        if h.get("comparators") and ev.wf_returns is not None and len(ev.wf_returns):
+            rec["comparators"] = _comparators(h, panel, benches, ev.wf_returns)
         registry.log_experiment(rec)
         if ev.wf_returns is not None and len(ev.wf_returns):
             p = registry.RES / "streams"
             p.mkdir(exist_ok=True)
-            ev.wf_returns.rename("r").to_frame().to_parquet(p / f"{h['id']}.parquet")
+            pd.Series(ev.wf_returns.values, index=ev.wf_returns.index, name="r").to_frame().to_parquet(
+                p / f"{h['id']}.parquet")
         if ev.stage in ("validated_wf", "validated_holdout"):
             for u in FOLLOWUP_MAP.get(h["universe"], []):
                 registry.register_followup(h, u, {x["id"] for x in hyps})
@@ -133,6 +155,49 @@ def cycle(panel: Panel | None = None, budget_s: float = 1500, max_experiments: i
     (registry.RES / "last_cycle.json").write_text(json.dumps(summary, indent=1, default=str))
     report.write(state, hyps, summary)
     return summary
+
+
+def _benchmark(h: dict, panel: Panel, benches: dict):
+    """Per-hypothesis benchmark: explicit `benchmark` field (symbol, 'equal_weight' universe
+    buy-and-hold, or 'cash'), else the asset-class default (SPY; BTC for crypto)."""
+    spec = h.get("benchmark")
+    if spec is None:
+        return benches.get(h["asset_class"]), ("BTC-USD" if h["asset_class"] == "crypto" and "crypto" in benches else "SPY")
+    syms = [s for s in h["universe_symbols"] if s in panel.close.columns]
+    if spec == "equal_weight":
+        sub = panel.subset(syms)
+        return sub.returns.mean(axis=1).fillna(0), "equal_weight_universe"
+    if spec == "cash":
+        if not h.get("allow_cash_benchmark"):
+            raise ValueError(f"{h['id']}: a cash benchmark needs allow_cash_benchmark (red team F7)")
+        idx = panel.subset(syms).close.index
+        return pd.Series(0.0, index=idx), "cash"
+    if spec in panel.close.columns:
+        sub = panel.subset([spec])
+        return sub.returns[spec].fillna(0), spec
+    raise ValueError(f"unknown benchmark {spec} for {h['id']}")
+
+
+def _comparators(h: dict, panel: Panel, benches: dict, oos: pd.Series) -> dict:
+    """Diagnostic comparisons over the same out-of-sample bars (not gates)."""
+    from . import stats as st_
+    P = 365 if h["asset_class"] == "crypto" else 252
+    out = {"strategy": {k: st_.metrics(oos, periods=P)[k] for k in ("cagr", "sharpe", "max_dd")}}
+    for spec in h["comparators"]:
+        try:
+            if str(spec).startswith("stream:"):
+                f = registry.RES / "streams" / f"{spec[7:]}.parquet"
+                if not f.exists():
+                    out[spec] = "unavailable (not yet run under this engine)"
+                    continue
+                s_ = pd.read_parquet(f)["r"]
+            else:
+                s_, _ = _benchmark(dict(h, benchmark=spec), panel, benches)
+            s_ = s_.reindex(oos.index).fillna(0)
+            out[spec] = {k: st_.metrics(s_, periods=P)[k] for k in ("cagr", "sharpe", "max_dd")}
+        except Exception as e:  # noqa: BLE001
+            out[spec] = f"error: {e!r}"[:120]
+    return out
 
 
 def _streams(ids):

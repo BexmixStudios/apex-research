@@ -24,12 +24,21 @@ def strategy(name):
     return deco
 
 
+def _ann(panel: Panel) -> int:
+    return 365 if (panel.close.index.dayofweek >= 5).mean() > 0.1 else 252
+
+
 def _vol(panel: Panel, n=60):
-    return panel.returns.rolling(n, min_periods=n // 2).std() * np.sqrt(252)
+    return panel.returns.rolling(n, min_periods=n // 2).std() * np.sqrt(_ann(panel))
+
+
+def _live(panel: Panel) -> pd.Series:
+    """Number of assets with a price on each date (equal-weight divisor; pre-inception assets excluded)."""
+    return panel.close.notna().sum(axis=1).replace(0, np.nan)
 
 
 def _topk(score: pd.DataFrame, k: int, long_short: bool = False) -> pd.DataFrame:
-    rank = score.rank(axis=1, ascending=False)
+    rank = score.rank(axis=1, ascending=False, method="first")
     n = score.notna().sum(axis=1)
     w = (rank <= k).astype(float).div(k)
     if long_short:
@@ -50,7 +59,7 @@ def tsmom(panel, lookback=252, vol_target=0.15, long_only=True, rebalance=21):
     sig = np.sign(panel.close.pct_change(lookback, fill_method=None))
     if long_only:
         sig = sig.clip(lower=0)
-    w = sig * (vol_target / _vol(panel)).clip(upper=2) / panel.close.shape[1]
+    w = (sig * (vol_target / _vol(panel)).clip(upper=2)).div(_live(panel), axis=0)
     return _rebalance(w.fillna(0), rebalance)
 
 
@@ -62,9 +71,10 @@ def xs_momentum(panel, lookback=126, skip=21, top=3, rebalance=21, long_short=Fa
 
 @strategy("trend_ma")
 def trend_ma(panel, fast=50, slow=200, rebalance=5):
-    f, s = panel.close.rolling(fast).mean(), panel.close.rolling(slow).mean()
-    w = (f > s).astype(float).where(s.notna(), 0)
-    return _rebalance(w.div(w.shape[1]), rebalance)
+    f = panel.close.rolling(fast, min_periods=int(fast * 0.9)).mean()
+    s = panel.close.rolling(slow, min_periods=int(slow * 0.9)).mean()
+    w = ((f > s) & panel.close.notna()).astype(float).where(s.notna(), 0)
+    return _rebalance(w.div(_live(panel), axis=0).fillna(0), rebalance)
 
 
 @strategy("mom_accel")
@@ -88,8 +98,8 @@ def breakout(panel, window=55, exit_window=20):
     state = pd.DataFrame(np.nan, index=panel.close.index, columns=panel.close.columns)
     state[panel.close > hi] = 1.0
     state[panel.close < lo] = 0.0
-    w = state.ffill().fillna(0)
-    return w.div(w.shape[1])
+    w = state.ffill().fillna(0).where(panel.close.notna(), 0)
+    return w.div(_live(panel), axis=0).fillna(0)
 
 
 # ----------------------------------------------------------------- reversion
@@ -167,7 +177,7 @@ def low_vol(panel, window=126, top=3, rebalance=21):
 @strategy("vol_target_market")
 def vol_target_market(panel, target=0.15, window=20, asset=None):
     a = asset or panel.close.columns[0]
-    v = panel.returns[a].rolling(window).std() * np.sqrt(252)
+    v = panel.returns[a].rolling(window).std() * np.sqrt(_ann(panel))
     w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
     w[a] = (target / v).clip(upper=1.0)
     return w.fillna(0)
@@ -336,22 +346,19 @@ def _pick(panel, assets):
 
 
 def _next_bday(idx: pd.DatetimeIndex) -> pd.DatetimeIndex:
-    # weights at t earn the return of the next session; the weekday calendar is known in advance
-    return idx + pd.offsets.BDay(1)
+    # weights at t earn the return of the next NYSE session; the exchange calendar is known in advance
+    from ..calendar import next_session
+    return next_session(idx)
 
 
 @strategy("turn_of_month")
 def turn_of_month(panel, before=1, after=3, assets="SPY,QQQ,IWM"):
-    """Hold equities over the last `before` and first `after` business days of each month
-    (Lakonishok-Smidt 1988, McConnell-Xu 2008). Uses only the weekday calendar, never prices."""
+    """Hold equities over the last `before` and first `after` NYSE sessions of each month
+    (Lakonishok-Smidt 1988, McConnell-Xu 2008). Uses only the exchange calendar, never prices."""
+    from ..calendar import session_position_in_month
     cols = _pick(panel, assets)
     idx = panel.close.index
-    nxt = _next_bday(idx)
-    m_end = (nxt.to_period("M").to_timestamp(how="end")).values.astype("datetime64[D]") + 1
-    m_start = nxt.to_period("M").to_timestamp().values.astype("datetime64[D]")
-    d = nxt.values.astype("datetime64[D]")
-    from_end = np.busday_count(d, m_end)          # 1 = last business day of the month
-    from_start = np.busday_count(m_start, d) + 1  # 1 = first business day of the month
+    from_start, from_end = session_position_in_month(_next_bday(idx))
     on = (from_end <= before) | (from_start <= after)
     w = pd.DataFrame(0.0, index=idx, columns=panel.close.columns)
     w.loc[on, cols] = 1.0 / len(cols)
@@ -373,8 +380,10 @@ def halloween(panel, assets="SPY", months="11,12,1,2,3,4"):
 def vol_managed(panel, asset=None, target=0.15, window=21, rebalance=5, max_lev=1.0):
     """Exposure inversely proportional to recent realized volatility (Moreira-Muir 2017),
     no leverage by default, rebalanced every `rebalance` bars to keep costs down."""
-    a = asset if asset in panel.close.columns else panel.close.columns[0]
-    v = panel.returns[a].rolling(window, min_periods=window).std() * np.sqrt(252)
+    if asset is not None and asset not in panel.close.columns:
+        raise KeyError(f"vol_managed: asset {asset} not in universe")
+    a = asset or panel.close.columns[0]
+    v = panel.returns[a].rolling(window, min_periods=window).std() * np.sqrt(_ann(panel))
     w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
     w[a] = (target / v).clip(upper=max_lev)
     return _rebalance(w.fillna(0), rebalance)
@@ -407,3 +416,142 @@ def inverse_vol(panel, assets="SPY,TLT,GLD", window=63, rebalance=21):
     w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
     w[cols] = iv.div(iv.sum(axis=1), axis=0)
     return _rebalance(w.fillna(0), rebalance)
+
+
+# ------------------------------------------- independently proposed (ChatGPT audit) GPT001-GPT006
+@strategy("crypto_rm_momentum")
+def crypto_rm_momentum(panel, lookback=28, vol_lookback=28, top=2, port_vol_target=0.30, max_weight=0.5,
+                       rebalance=7):
+    """GPT001: risk-adjusted cross-sectional crypto momentum with absolute-momentum filter, a
+    portfolio volatility target (conservative estimator: assumes correlation 1, so portfolio vol =
+    sum of w_i * vol_i), a per-asset cap, long-only, no leverage; the rest is cash."""
+    c = panel.close
+    lr = np.log(c / c.shift(lookback))
+    vol = np.log(c / c.shift(1)).rolling(vol_lookback, min_periods=vol_lookback).std() * np.sqrt(_ann(panel))
+    score = (lr / vol).where((lr > 0) & c.notna())
+    w = _topk(score, top).clip(upper=max_weight)
+    port_vol = (w * vol).sum(axis=1)
+    scale = (port_vol_target / port_vol.replace(0, np.nan)).clip(upper=1.0).fillna(0)
+    return _rebalance(w.mul(scale, axis=0).fillna(0), rebalance)
+
+
+def _pairs(spec):
+    out = []
+    for p in str(spec).split(","):
+        lead, follow = p.split(">")
+        out.append((lead.strip(), follow.strip()))
+    return out
+
+
+@strategy("residual_divergence")
+def residual_divergence(panel, pairs="USO>JETS,TLT>QQQ,UUP>GLD,CPER>XLI,SMH>QQQ", window=126, z=2.0, hold=5,
+                        direction="convergence"):
+    """GPT002: for each (leader>follower) pair, regress follower returns on leader returns over the
+    previous `window` bars (coefficients known before t); the standardized residual of day t is a
+    divergence. convergence: buy the follower after a large NEGATIVE residual (lagged the leader);
+    continuation: buy it after a large POSITIVE residual. Hold `hold` bars, long-only, 1/n_pairs each."""
+    r = panel.returns
+    w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
+    prs = [(a, b) for a, b in _pairs(pairs) if a in r.columns and b in r.columns]
+    for a, b in prs:
+        x, y = r[a], r[b]
+        mx, my = x.rolling(window, min_periods=window).mean(), y.rolling(window, min_periods=window).mean()
+        beta = (x.rolling(window, min_periods=window).cov(y) / x.rolling(window, min_periods=window).var()).shift(1)
+        alpha = (my - beta.shift(0) * mx).shift(1)
+        e = y - alpha - beta * x
+        sd = e.rolling(window, min_periods=window // 2).std().shift(1)
+        zz = e / sd
+        sig = (zz < -z) if direction == "convergence" else (zz > z)
+        sig = sig & panel.close[b].notna()
+        on = sig.astype(float).replace(0, np.nan).ffill(limit=hold - 1).fillna(0)
+        w[b] = w[b] + on / max(len(prs), 1)
+    return w
+
+
+@strategy("residual_momentum")
+def residual_momentum(panel, market="SPY", beta_window=126, mom_window=63, top=3, rebalance=21):
+    """GPT003: rank sector ETFs by the sum of market-residual returns over `mom_window`, with intercept
+    and beta estimated from the PRIOR `beta_window` bars; long-only top-k with positive residual
+    momentum. A beta-adjusted ranking does not make the long-only portfolio beta-neutral."""
+    r = panel.returns
+    if market not in r.columns:
+        raise KeyError(f"residual_momentum: market {market} not in universe")
+    m = r[market]
+    assets = [c_ for c_ in r.columns if c_ != market]
+    res = pd.DataFrame(np.nan, index=r.index, columns=r.columns)
+    vm = m.rolling(beta_window, min_periods=beta_window).var().shift(1)
+    mm = m.rolling(beta_window, min_periods=beta_window).mean().shift(1)
+    for a in assets:
+        b = (r[a].rolling(beta_window, min_periods=beta_window).cov(m).shift(1) / vm)
+        al = r[a].rolling(beta_window, min_periods=beta_window).mean().shift(1) - b * mm
+        res[a] = r[a] - al - b * m
+    score = res.rolling(mom_window, min_periods=mom_window).sum()
+    score = score.where((score > 0) & panel.close.notna())
+    score[market] = np.nan
+    return _rebalance(_topk(score, top), rebalance)
+
+
+@strategy("breadth_overlay")
+def breadth_overlay(panel, market="SPY", trend=100, lookback=20, delta=0.25, mode="deterioration", rebalance=5):
+    """GPT004 market-exposure overlay on `market` using sector-ETF participation (NOT full stock breadth).
+    breadth = share of sector ETFs above their `trend`-bar average.
+    deterioration (GPT004a): hold the market, except go to cash while the market is above its trend
+      average but breadth has fallen by >= `delta` over `lookback` bars.
+    improvement (GPT004b): simple trend timing (hold the market only above its trend average), except
+      also hold it while below trend if breadth has risen by >= `delta` over `lookback` bars."""
+    c = panel.close
+    if market not in c.columns:
+        raise KeyError(f"breadth_overlay: market {market} not in universe")
+    sect = [x for x in c.columns if x != market]
+    ma = c[sect].rolling(trend, min_periods=trend).mean()
+    above = (c[sect] > ma).where(ma.notna() & c[sect].notna())
+    breadth = above.mean(axis=1)
+    db = breadth - breadth.shift(lookback)
+    mkt_up = c[market] > c[market].rolling(trend, min_periods=trend).mean()
+    ready = breadth.notna() & db.notna() & c[market].rolling(trend, min_periods=trend).mean().notna()
+    if mode == "deterioration":
+        on = ~(mkt_up & (db <= -delta))
+    elif mode == "improvement":
+        on = mkt_up | (db >= delta)
+    else:
+        raise ValueError(mode)
+    w = pd.DataFrame(0.0, index=c.index, columns=c.columns)
+    w[market] = (on & ready).astype(float)
+    return _rebalance(w, rebalance)
+
+
+@strategy("downside_momentum")
+def downside_momentum(panel, lookback=63, dd_lookback=63, top=3, rebalance=21, floor=0.05, target=0.0):
+    """GPT005: rank by trailing cumulative return / annualized downside semideviation (relative to
+    `target`, floored at `floor` to avoid near-zero denominators); positive absolute momentum filter."""
+    r = panel.returns
+    cum = panel.close / panel.close.shift(lookback) - 1
+    down = np.minimum(r - target, 0)
+    semi = np.sqrt((down ** 2).rolling(dd_lookback, min_periods=dd_lookback).mean()) * np.sqrt(_ann(panel))
+    score = (cum / semi.clip(lower=floor)).where((cum > 0) & panel.close.notna())
+    return _rebalance(_topk(score, top), rebalance)
+
+
+@strategy("hysteresis_momentum")
+def hysteresis_momentum(panel, lookback=63, top=3, retain=5, rebalance=5):
+    """GPT006: momentum with a retention band. On each review date, holdings stay while they rank
+    within `retain` and keep positive momentum; empty slots go to the best-ranked eligible
+    non-holdings. retain == top is the identical strategy without hysteresis (the control)."""
+    mom = panel.close / panel.close.shift(lookback) - 1
+    mom = mom.where(panel.close.notna())
+    rank = mom.where(mom > 0).rank(axis=1, ascending=False, method="first")
+    cols = list(panel.close.columns)
+    W = np.zeros((len(mom), len(cols)))
+    held: list[int] = []
+    for i in range(len(mom)):
+        if i % rebalance == 0:
+            rk = rank.iloc[i].values
+            held = [j for j in held if np.isfinite(rk[j]) and rk[j] <= retain]
+            for j in np.argsort(np.where(np.isfinite(rk), rk, np.inf)):
+                if len(held) >= top or not np.isfinite(rk[j]):
+                    break
+                if j not in held:
+                    held.append(j)
+        for j in held:
+            W[i, j] = 1.0 / top
+    return pd.DataFrame(W, index=mom.index, columns=cols)

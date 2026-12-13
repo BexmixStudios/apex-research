@@ -87,6 +87,14 @@
   "issues": []
  },
  {
+  "symbol": "CPER",
+  "rows": 3790,
+  "ok": true,
+  "issues": [
+   "15 days inside 5+ day flat-price runs (stale data)"
+  ]
+ },
+ {
   "symbol": "CRM",
   "rows": 5655,
   "ok": true,
@@ -130,8 +138,7 @@
   "rows": 3321,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed",
-   "1 OHLC inconsistencies repaired"
+   "1 rows with missing/non-positive prices removed"
   ]
  },
  {
@@ -177,6 +184,12 @@
   "issues": []
  },
  {
+  "symbol": "JETS",
+  "rows": 2923,
+  "ok": true,
+  "issues": []
+ },
+ {
   "symbol": "JNJ",
   "rows": 6777,
   "ok": true,
@@ -206,7 +219,6 @@
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed",
-   "1 OHLC inconsistencies repaired",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },

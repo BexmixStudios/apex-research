@@ -1,0 +1,2 @@
+{"ts": "2026-12-08", "hypothesis_id": "H018", "engine_version": "1.x", "backfilled_from": "state.json", "previous_openings": 0, "unseen": true, "holdout_class": "pseudo_historical", "note": "opened under engine v1 before the ledger existed"}
+{"ts": "2026-12-08", "hypothesis_id": "H024", "engine_version": "1.x", "backfilled_from": "state.json", "previous_openings": 0, "unseen": true, "holdout_class": "pseudo_historical", "note": "opened under engine v1 before the ledger existed"}
