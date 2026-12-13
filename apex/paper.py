@@ -29,7 +29,8 @@ def update(name: str, hyp: dict, params: dict, panel: Panel, since: str) -> pd.S
     w = REGISTRY[hyp["strategy"]](uni, **params).reindex(uni.close.index).fillna(0)
     cost = CostModel.for_asset(hyp.get("asset_class", "etf"))
     from .backtest import run
-    fwd = run(uni, w, cost, session=hyp.get("session", "close_to_close")).returns.loc[since:]
+    fwd = run(uni, w, cost, session=hyp.get("session", "close_to_close"),
+              fill=hyp.get("fill", "next_open")).returns.loc[since:]
     rec = pd.DataFrame({"date": fwd.index.strftime("%Y-%m-%d"), "net_return": fwd.values,
                         "label": "SIMULATED"})
     rec.to_csv(PAPER / f"{name}.csv", index=False)
@@ -51,8 +52,8 @@ def degradation(forward: pd.Series, wf: pd.Series, n_boot: int = 500) -> dict:
     x = wf.dropna().values
     sims = []
     for _ in range(n_boot):
-        idx = stats.stationary_bootstrap_idx(n, 20, rng)
-        sims.append(np.prod(1 + x[idx % len(x)]) - 1)
+        idx = stats.stationary_bootstrap_idx(len(x), 20, rng, out_len=n)  # AUD-007: source bounds
+        sims.append(np.prod(1 + x[idx]) - 1)
     p = float(np.mean(np.array(sims) <= fwd_ret))
     status = "degraded" if p < 0.05 else ("watch" if p < 0.2 else "consistent")
     return {"status": status, "days": n, "forward_return": fwd_ret, "p_value": p,

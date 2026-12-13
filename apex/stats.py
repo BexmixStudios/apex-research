@@ -20,18 +20,45 @@ EULER = 0.5772156649015329
 
 
 # ------------------------------------------------------------ basic metrics
+def _equity_with_start(x: np.ndarray) -> np.ndarray:
+    """Equity curve that starts at initial capital 1.0 (so a first-period loss counts)."""
+    return np.concatenate([[1.0], np.cumprod(1 + np.clip(x, -1, None))])
+
+
+def max_drawdown(r) -> float:
+    x = np.asarray(pd.Series(r).dropna().values, dtype=float)
+    if len(x) == 0:
+        return 0.0
+    eq = _equity_with_start(x)
+    return float((eq / np.maximum.accumulate(eq) - 1).min())
+
+
+def drawdown_stats(r: pd.Series) -> dict:
+    """Max drawdown, longest drawdown duration and share of time under water (bars), from initial capital."""
+    x = np.asarray(pd.Series(r).dropna().values, dtype=float)
+    if len(x) == 0:
+        return {"max_dd": 0.0, "max_dd_duration": 0, "time_under_water": 0.0}
+    eq = _equity_with_start(x)
+    under = eq < np.maximum.accumulate(eq) - 1e-15
+    longest = cur = 0
+    for u in under:
+        cur = cur + 1 if u else 0
+        longest = max(longest, cur)
+    return {"max_dd": max_drawdown(x), "max_dd_duration": int(longest), "time_under_water": float(under[1:].mean())}
+
+
 def metrics(r: pd.Series, trades: pd.Series | None = None, periods: int = ANN) -> dict:
     r = r.dropna()
     n = len(r)
-    if n < 2 or r.std() == 0:
+    if n < 2 or not r.std() > 1e-12:
         return {"n_obs": n, "cagr": 0.0, "monthly": 0.0, "sharpe": 0.0, "sortino": 0.0,
                 "calmar": 0.0, "max_dd": 0.0, "vol": 0.0, "profit_factor": float("nan"),
                 "expectancy": float("nan"), "n_trades": 0, "win_rate": float("nan"),
                 "skew": 0.0, "kurt": 3.0}
-    eq = (1 + r).cumprod()
+    eq = (1 + r.clip(lower=-1)).cumprod()
     years = n / periods
     cagr = eq.iloc[-1] ** (1 / years) - 1 if eq.iloc[-1] > 0 else -1.0
-    dd = (eq / eq.cummax() - 1).min()
+    dd = max_drawdown(r)
     down = r[r < 0].std() * math.sqrt(periods)
     sharpe = r.mean() / r.std() * math.sqrt(periods)
     out = {
@@ -60,7 +87,7 @@ def psr(r: pd.Series, sr_benchmark: float = 0.0) -> float:
     """Probabilistic Sharpe Ratio: P(true per-period SR > benchmark), adjusting for skew/kurtosis."""
     r = r.dropna()
     n = len(r)
-    if n < 10 or r.std() == 0:
+    if n < 10 or not r.std() > 1e-12:
         return 0.0
     sr = r.mean() / r.std()
     g3, g4 = st.skew(r), st.kurtosis(r, fisher=False)
@@ -87,13 +114,21 @@ def dsr(r: pd.Series, n_trials: int, sr_var: float | None = None) -> float:
 
 
 # --------------------------------------------------------------- bootstrap
-def stationary_bootstrap_idx(n: int, mean_block: float, rng: np.random.Generator) -> np.ndarray:
-    p = 1.0 / mean_block
-    idx = np.empty(n, dtype=int)
+def stationary_bootstrap_idx(n: int, mean_block: float, rng: np.random.Generator,
+                             out_len: int | None = None) -> np.ndarray:
+    """Politis-Romano stationary bootstrap indices into a source sample of length n (always in
+    [0, n)), for an output path of length out_len (default n; may exceed n)."""
+    if n <= 0:
+        raise ValueError("empty sample")
+    m = n if out_len is None else int(out_len)
+    p = 1.0 / max(mean_block, 1.0)
+    idx = np.empty(m, dtype=int)
+    if m == 0:
+        return idx
     idx[0] = rng.integers(n)
-    jumps = rng.random(n) < p
-    starts = rng.integers(0, n, n)
-    for t in range(1, n):
+    jumps = rng.random(m) < p
+    starts = rng.integers(0, n, m)
+    for t in range(1, m):
         idx[t] = starts[t] if jumps[t] else (idx[t - 1] + 1) % n
     return idx
 
@@ -101,35 +136,60 @@ def stationary_bootstrap_idx(n: int, mean_block: float, rng: np.random.Generator
 def bootstrap(r: pd.Series, n_boot: int = 1000, block: float = 20, seed: int = 0,
               horizon: int | None = None, periods: int = ANN) -> dict:
     """Block-bootstrap distributions of CAGR, Sharpe, max drawdown and loss probabilities."""
-    x = r.dropna().values
+    x = np.clip(pd.Series(r).dropna().values.astype(float), -1, None)
     n = len(x)
-    h = horizon or n
+    nan = float("nan")
+    if n < 2:
+        return {"cagr_p05": nan, "cagr_p50": nan, "cagr_p95": nan, "sharpe_p05": nan, "sharpe_p50": nan,
+                "maxdd_p50": nan, "maxdd_p95": nan, "p_drawdown_50": nan, "p_capital_impaired_50": nan,
+                "p_loss": nan, "status": "insufficient_data", "n_obs": n}
+    h = int(horizon or n)
     rng = np.random.default_rng(seed)
-    cagr, sharpe, mdd, ruin50, loss = [], [], [], [], []
+    cagr, sharpe, mdd, ruin50, impair50, loss = [], [], [], [], [], []
     for _ in range(n_boot):
-        idx = stationary_bootstrap_idx(max(h, n), block, rng)[:h]
-        s = x[idx]
-        eq = np.cumprod(1 + s)
+        s = x[stationary_bootstrap_idx(n, block, rng, out_len=h)]
+        eq = _equity_with_start(s)
         cagr.append(eq[-1] ** (periods / h) - 1 if eq[-1] > 0 else -1)
-        sharpe.append(s.mean() / s.std() * math.sqrt(periods) if s.std() > 0 else 0)
+        sd = s.std()
+        sharpe.append(s.mean() / sd * math.sqrt(periods) if sd > 0 else 0.0)
         dd = (eq / np.maximum.accumulate(eq) - 1).min()
         mdd.append(dd)
         ruin50.append(dd <= -0.5)
+        impair50.append(eq.min() <= 0.5)       # equity below 50% of INITIAL capital
         loss.append(eq[-1] < 1)
     q = lambda a, p: float(np.quantile(a, p))  # noqa: E731
     return {
         "cagr_p05": q(cagr, 0.05), "cagr_p50": q(cagr, 0.5), "cagr_p95": q(cagr, 0.95),
         "sharpe_p05": q(sharpe, 0.05), "sharpe_p50": q(sharpe, 0.5),
         "maxdd_p50": q(mdd, 0.5), "maxdd_p95": q(mdd, 0.05),
-        "p_drawdown_50": float(np.mean(ruin50)), "p_loss": float(np.mean(loss)),
+        "p_drawdown_50": float(np.mean(ruin50)), "p_capital_impaired_50": float(np.mean(impair50)),
+        "p_loss": float(np.mean(loss)), "status": "ok", "n_obs": n, "horizon": h,
     }
 
 
-def risk_of_ruin(r: pd.Series, years: float = 1.0, ruin: float = 0.5, n_boot: int = 2000,
-                 leverage: float = 1.0, seed: int = 1) -> float:
-    """P(drawdown deeper than `ruin` within `years`), block bootstrap, optional leverage scaling."""
-    b = bootstrap(r * leverage, n_boot=n_boot, horizon=int(years * ANN), seed=seed)
-    return b["p_drawdown_50"] if ruin == 0.5 else float("nan")
+def risk_of_ruin(r: pd.Series, years: float = 1.0, threshold: float = 0.5, n_boot: int = 2000,
+                 leverage: float = 1.0, periods: int = ANN, block: float = 20, seed: int = 1) -> dict:
+    """Block-bootstrap probabilities over `years` (horizon = years x periods bars):
+    p_drawdown_breach: P(peak-to-trough drawdown deeper than `threshold`);
+    p_capital_impairment: P(equity falls below (1 - threshold) of INITIAL capital);
+    p_wipeout: P(equity reaches zero). Levered bar returns below -100% are floored at -100%
+    (the account is liquidated). None of these is a literal bankruptcy probability for an
+    account that can be topped up or that stops trading earlier."""
+    x = np.asarray(pd.Series(r).dropna().values, dtype=float) * leverage
+    n = len(x)
+    if n < 2:
+        return {"status": "insufficient_data"}
+    x = np.clip(x, -1, None)
+    h = max(int(round(years * periods)), 1)
+    rng = np.random.default_rng(seed)
+    dd_b = imp = wipe = 0
+    for _ in range(n_boot):
+        eq = _equity_with_start(x[stationary_bootstrap_idx(n, block, rng, out_len=h)])
+        dd_b += (eq / np.maximum.accumulate(eq) - 1).min() <= -threshold
+        imp += eq.min() <= 1 - threshold
+        wipe += eq.min() <= 0
+    return {"status": "ok", "threshold": threshold, "years": years, "horizon_bars": h, "leverage": leverage,
+            "p_drawdown_breach": dd_b / n_boot, "p_capital_impairment": imp / n_boot, "p_wipeout": wipe / n_boot}
 
 
 # ----------------------------------------------------- multiple testing
@@ -188,7 +248,9 @@ def spa_test(excess: pd.DataFrame, n_boot: int = 1000, block: float = 20, seed: 
 
 
 def drawdown_table(r: pd.Series, top: int = 5) -> pd.DataFrame:
-    eq = (1 + r.fillna(0)).cumprod()
+    rr = r.dropna()
+    eq = pd.Series(_equity_with_start(rr.values), index=[rr.index[0] - pd.Timedelta(days=1)] + list(rr.index)) \
+        if len(rr) else pd.Series(dtype=float)
     dd = eq / eq.cummax() - 1
     rows, in_dd, start = [], False, None
     for t, v in dd.items():
