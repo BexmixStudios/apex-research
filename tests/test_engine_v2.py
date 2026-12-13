@@ -240,3 +240,22 @@ def test_vol_matched_spa_does_not_reward_leverage_or_punish_derisking():
 def test_risk_class_gate():
     from apex.validation import risk_class
     assert [risk_class(x) for x in (-0.1, -0.3, -0.45, -0.87)] == ["A", "B", "C", "D"]
+
+
+def test_walk_forward_excludes_pre_activity_warmup():
+    """2.0.1 fix: bars before any configuration holds a position are neither training nor OOS data."""
+    pan = synthetic_panel(n_assets=6, n_days=3000, seed=12)
+    pan.close.iloc[:1500, :] = np.nan            # assets list only half-way through the sample
+    cost = CostModel(half_spread_bps=1, impact_coef=0, max_participation=1e9)
+    oos, chosen, R = walk_forward(pan, "xs_momentum", {"lookback": [63, 126], "skip": [0], "top": [2], "rebalance": [21]},
+                                  cost, train_years=2)
+    first_trade = pan.close.index[1500]
+    assert R.index[0] >= first_trade
+    assert oos.index[0] >= first_trade + pd.DateOffset(years=2)
+
+
+def test_pbo_handles_configs_that_never_trade():
+    M = pd.DataFrame(np.zeros((400, 5)))
+    M.iloc[300:, :] = np.random.default_rng(0).normal(0, 0.01, (100, 5))
+    out = stats.pbo_cscv(M)
+    assert out["n_combos"] >= 0

@@ -96,7 +96,10 @@ def walk_forward(panel: Panel, strat: str, space: dict, cost: CostModel, train_y
     the legacy concatenation is attached as oos.attrs['legacy_concat']."""
     params_list = grid(space)
     runs = {i: _run(panel, strat, p, cost, fill, session) for i, p in enumerate(params_list)}
-    R = pd.DataFrame({i: r.returns for i, r in runs.items()}).reindex(panel.close.index).fillna(0)
+    # start where the earliest configuration first holds a position (each Result already starts at
+    # its first active bar): pre-activity warm-up bars are neither training nor out-of-sample data
+    first_active = min((r.returns.index[0] for r in runs.values() if len(r.returns)), default=panel.close.index[0])
+    R = pd.DataFrame({i: r.returns for i, r in runs.items()}).reindex(panel.close.index).fillna(0).loc[first_active:]
     idx = R.index
     start = idx[0] + pd.DateOffset(years=train_years)
     windows, chosen = [], []

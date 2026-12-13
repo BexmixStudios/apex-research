@@ -186,6 +186,9 @@ def requeue_for_engine(engine_version: str, reason: str, baseline_versions: dict
             continue
         if st.get("engine_versions", {}).get(h["id"]) == engine_version:
             continue
+        if h["id"] in pend:       # already queued (keep its original replication/new-version decision)
+            st["status"][h["id"]] = "registered"
+            continue
         base_v = (baseline_versions or {}).get(h["id"], hypothesis_version(h))
         pend[h["id"]] = {"hypothesis_version": base_v, "engine_version": engine_version,
                          "previous_stage": cur, "definition_changed": base_v != hypothesis_version(h)}

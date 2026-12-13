@@ -212,10 +212,14 @@ def pbo_cscv(trial_returns: pd.DataFrame, n_splits: int = 10) -> dict:
         oos_idx = np.concatenate([blocks[i] for i in range(S) if i not in c])
         sr = lambda a: a.mean(0) / np.where(a.std(0) == 0, np.nan, a.std(0))  # noqa: E731
         is_sr, oos_sr = sr(M[is_idx]), sr(M[oos_idx])
+        if not np.isfinite(is_sr).any():
+            continue          # no configuration traded in this in-sample half
         best = np.nanargmax(is_sr)
         rank = st.rankdata(np.nan_to_num(oos_sr, nan=-1e9))[best] / (N + 1)
         logits.append(math.log(rank / (1 - rank)))
     logits = np.array(logits)
+    if len(logits) == 0:
+        return {"pbo": float("nan"), "n_combos": 0}
     return {"pbo": float((logits <= 0).mean()), "n_combos": len(logits),
             "logit_median": float(np.median(logits))}
 

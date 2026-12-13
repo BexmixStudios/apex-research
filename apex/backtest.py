@@ -26,7 +26,7 @@ import pandas as pd
 
 from .data import Panel
 
-ENGINE_VERSION = "2.0.0"
+ENGINE_VERSION = "2.0.1"
 # per-side crypto cost scenarios (bps of traded notional): quoted half-spread + broker markup + slippage
 CRYPTO_COST_SCENARIOS = {"optimistic": 25.0, "intermediate": 50.0, "observed_stress": 95.0, "severe_stress": 150.0}
 EQUITY_COST_MULTIPLIERS = {"1x": 1.0, "2x": 2.0, "3x": 3.0}
