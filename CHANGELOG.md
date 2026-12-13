@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-12-12)
+The research queue was empty (every registered hypothesis tested, the rest blocked by data), so this
+release adds new ideas that need only the daily data the runner already downloads.
+- New strategies: `turn_of_month`, `halloween` (calendar, use only the weekday calendar, never prices),
+  `vol_managed` (inverse-volatility exposure with a rebalance interval), `vaa` (Keller-Keuning
+  Vigilant Asset Allocation), `inverse_vol` (naive risk parity). All pass the look-ahead test; new
+  calendar test for turn-of-month.
+- Registered H110-H116: turn of month, volatility-managed SPY and BTC, VAA, stock/bond/gold risk parity,
+  'Sell in May', BTC/ETH dual momentum. Grids are 1-2 trials each (13 trials total) to limit the
+  Deflated Sharpe penalty.
+
 ## 0.2.0 (2026-12-08)
 - Session engine: `open_to_close` (enter at the open, exit at the close; round-trip costs) and
   `close_to_open` (overnight only). Tested for same-day causality and session decomposition.

@@ -234,3 +234,19 @@ def test_funding_strategies_causal_and_active():
         w1, w2 = REGISTRY[name](pan, **kw), REGISTRY[name](pan2, **kw)
         assert np.allclose(w1.iloc[:k].values, w2.iloc[:k].values), name
         assert w1.abs().sum().sum() > 0, f"{name} never trades"
+
+
+def test_turn_of_month_calendar():
+    """Holds exactly the last business day and first 3 business days of each month (next-session returns)."""
+    pan = synthetic_panel(n_assets=2, n_days=260, seed=8)
+    for n in ("close", "open", "high", "low", "volume"):
+        getattr(pan, n).columns = ["SPY", "TLT"]
+    w = REGISTRY["turn_of_month"](pan, before=1, after=3, assets="SPY")
+    earned = pd.DatetimeIndex(w.index[w["SPY"] > 0]) + pd.offsets.BDay(1)
+    bdays = pd.bdate_range(pan.close.index[0], pan.close.index[-1] + pd.offsets.BDay(1))
+    by_month = pd.Series(bdays, index=bdays).groupby(bdays.to_period("M"))
+    want = set()
+    for _, d in by_month:
+        want |= set(d.iloc[:3]) | set(d.iloc[-1:])
+    assert set(earned) <= want and len(set(earned)) >= len(want) - 4
+    assert (w["TLT"] == 0).all()

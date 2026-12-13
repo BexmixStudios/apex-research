@@ -227,3 +227,54 @@ hypotheses:
   - {id: H107, family: index_rebalancing, statement: "Index additions/deletions show predictable pre/post-event drift.", strategy: null, universe: megacap_stocks, prior: 0.2, status: blocked_data, blocker: "needs announcement/effective dates (same SEC/contact-email constraint or a paid source)"}
   - {id: H102, family: opening_range, statement: "Opening-range breakouts on high relative volume continue intraday.", strategy: null, universe: us_sectors, prior: 0.2, status: blocked_data, blocker: "accumulating 5-min bars since 2026-12-08 (Yahoo serves only 60 days); testable after ~2 years of archive"}
   - {id: H104, family: intraday_seasonality, statement: "Last-half-hour return is predicted by first-half-hour return (Gao et al. 2018).", strategy: null, universe: us_sectors, prior: 0.3, status: blocked_data, blocker: "accumulating 5-min bars since 2026-12-08; testable after ~2 years of archive"}
+  # --- registered 2026-12-12 (v0.3.0): calendar, allocation and volatility-management ideas.
+  # Small pre-registered grids on purpose: every trial adds to the global Deflated Sharpe penalty.
+  - id: H110
+    family: turn_of_month
+    statement: US equity returns concentrate in the last business day and first 3 business days of each month (Lakonishok-Smidt 1988, McConnell-Xu 2008); holding only then beats buy-and-hold per unit of risk.
+    strategy: turn_of_month
+    universe: global_assets
+    prior: 0.35
+    params: {before: [1, 2], after: [3], assets: ["SPY,QQQ,IWM"]}
+  - id: H111
+    family: volatility_managed
+    statement: Scaling S&P 500 exposure by inverse recent volatility raises its Sharpe ratio (Moreira-Muir 2017), without leverage.
+    strategy: vol_managed
+    universe: global_assets
+    prior: 0.3
+    params: {asset: [SPY], target: [0.12, 0.18], window: [21], rebalance: [5]}
+  - id: H112
+    family: crypto_volatility_managed
+    statement: Crypto volatility clusters strongly, so inverse-volatility exposure to BTC beats holding BTC per unit of risk after Robinhood spreads.
+    strategy: vol_managed
+    universe: crypto_perp
+    prior: 0.3
+    params: {asset: [BTC-USD], target: [0.4, 0.6], window: [21], rebalance: [7]}
+  - id: H113
+    family: vigilant_asset_allocation
+    statement: Keller-Keuning VAA (13612W momentum with breadth crash protection) beats buy-and-hold per unit of risk with much smaller drawdowns.
+    strategy: vaa
+    universe: global_assets
+    prior: 0.3
+    params: {risky: ["SPY,EFA,EEM,TLT"], defensive: ["LQD,IEF,SHY"], top: [1, 2], rebalance: [21]}
+  - id: H114
+    family: risk_parity
+    statement: Inverse-volatility weighting of stocks, long bonds and gold earns a higher Sharpe ratio than stocks alone.
+    strategy: inverse_vol
+    universe: global_assets
+    prior: 0.3
+    params: {assets: ["SPY,TLT,GLD"], window: [63, 126], rebalance: [21]}
+  - id: H115
+    family: seasonality_halloween
+    statement: Holding US equities only November-April ('Sell in May', Bouman-Jacobsen 2002) keeps most of the return with less risk.
+    strategy: halloween
+    universe: global_assets
+    prior: 0.2
+    params: {assets: [SPY]}
+  - id: H116
+    family: crypto_dual_momentum
+    statement: Holding whichever of BTC/ETH has stronger positive 4-8 week momentum, else cash, beats holding BTC.
+    strategy: dual_momentum
+    universe: crypto_perp
+    prior: 0.3
+    params: {lookback: [28, 56], top: [1], rebalance: [7]}

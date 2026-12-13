@@ -325,3 +325,85 @@ def funding_contrarian(panel, z_window=90, z_entry=-1.5, hold=10):
     w = entry.astype(float).replace(0, np.nan).ffill(limit=hold - 1).fillna(0)
     n = z.notna().sum(axis=1).replace(0, np.nan)
     return w.div(n, axis=0).fillna(0)
+
+
+# ------------------------------------------------- v0.3.0: calendar, allocation, vol management
+def _pick(panel, assets):
+    """Columns named in a comma-separated `assets` string that exist in the panel (all if none match)."""
+    want = [a.strip() for a in (assets or "").split(",") if a.strip()]
+    have = [a for a in want if a in panel.close.columns]
+    return have or list(panel.close.columns)
+
+
+def _next_bday(idx: pd.DatetimeIndex) -> pd.DatetimeIndex:
+    # weights at t earn the return of the next session; the weekday calendar is known in advance
+    return idx + pd.offsets.BDay(1)
+
+
+@strategy("turn_of_month")
+def turn_of_month(panel, before=1, after=3, assets="SPY,QQQ,IWM"):
+    """Hold equities over the last `before` and first `after` business days of each month
+    (Lakonishok-Smidt 1988, McConnell-Xu 2008). Uses only the weekday calendar, never prices."""
+    cols = _pick(panel, assets)
+    idx = panel.close.index
+    nxt = _next_bday(idx)
+    m_end = (nxt.to_period("M").to_timestamp(how="end")).values.astype("datetime64[D]") + 1
+    m_start = nxt.to_period("M").to_timestamp().values.astype("datetime64[D]")
+    d = nxt.values.astype("datetime64[D]")
+    from_end = np.busday_count(d, m_end)          # 1 = last business day of the month
+    from_start = np.busday_count(m_start, d) + 1  # 1 = first business day of the month
+    on = (from_end <= before) | (from_start <= after)
+    w = pd.DataFrame(0.0, index=idx, columns=panel.close.columns)
+    w.loc[on, cols] = 1.0 / len(cols)
+    return w.where(panel.close.notna(), 0.0)
+
+
+@strategy("halloween")
+def halloween(panel, assets="SPY", months="11,12,1,2,3,4"):
+    """'Sell in May': hold equities only November-April (Bouman-Jacobsen 2002)."""
+    cols = _pick(panel, assets)
+    keep = {int(m) for m in str(months).split(",")}
+    on = _next_bday(panel.close.index).month.isin(keep)
+    w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
+    w.loc[on, cols] = 1.0 / len(cols)
+    return w.where(panel.close.notna(), 0.0)
+
+
+@strategy("vol_managed")
+def vol_managed(panel, asset=None, target=0.15, window=21, rebalance=5, max_lev=1.0):
+    """Exposure inversely proportional to recent realized volatility (Moreira-Muir 2017),
+    no leverage by default, rebalanced every `rebalance` bars to keep costs down."""
+    a = asset if asset in panel.close.columns else panel.close.columns[0]
+    v = panel.returns[a].rolling(window, min_periods=window).std() * np.sqrt(252)
+    w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
+    w[a] = (target / v).clip(upper=max_lev)
+    return _rebalance(w.fillna(0), rebalance)
+
+
+@strategy("vaa")
+def vaa(panel, risky="SPY,EFA,EEM,TLT", defensive="LQD,IEF,SHY", top=1, rebalance=21):
+    """Vigilant Asset Allocation (Keller-Keuning 2017): 13612W momentum; if any risky asset has
+    non-positive momentum, move everything to the best defensive asset ('breadth' crash protection)."""
+    c = panel.close
+    m = (12 * c.pct_change(21, fill_method=None) + 4 * c.pct_change(63, fill_method=None)
+         + 2 * c.pct_change(126, fill_method=None) + c.pct_change(252, fill_method=None))
+    r = [x for x in _pick(panel, risky) if x in c.columns]
+    d = [x for x in _pick(panel, defensive) if x in c.columns and x not in r] or r
+    ready = m[r].notna().all(axis=1)
+    risk_on = (m[r] > 0).all(axis=1) & ready
+    w = pd.DataFrame(0.0, index=c.index, columns=c.columns)
+    w_r = _topk(m[r], top)
+    w_d = _topk(m[d], 1)
+    w.loc[:, r] = w_r.where(risk_on, 0.0)
+    w.loc[:, d] = w.loc[:, d].values + w_d.where(~risk_on & ready, 0.0).values
+    return _rebalance(w.fillna(0), rebalance)
+
+
+@strategy("inverse_vol")
+def inverse_vol(panel, assets="SPY,TLT,GLD", window=63, rebalance=21):
+    """Naive risk parity: weights proportional to 1/volatility across stocks, bonds and gold."""
+    cols = _pick(panel, assets)
+    iv = 1.0 / _vol(panel, window)[cols]
+    w = pd.DataFrame(0.0, index=panel.close.index, columns=panel.close.columns)
+    w[cols] = iv.div(iv.sum(axis=1), axis=0)
+    return _rebalance(w.fillna(0), rebalance)
