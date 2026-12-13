@@ -21,11 +21,14 @@ CFG = ROOT / "config"
 RES = ROOT / "results"
 EXP = RES / "experiments.jsonl"
 STATE = RES / "state.json"
+HOLDOUT_LEDGER = RES / "holdout_ledger.jsonl"   # append-only, never rewritten
 
 RETEST_DAYS = 180
-TERMINAL = {"rejected_screen", "rejected_validation", "rejected_wf", "rejected_holdout", "retired"}
-STAGE_ORDER = ["registered", "rejected_screen", "rejected_wf", "rejected_validation", "validated_wf_biased", "validated_wf",
-               "rejected_holdout", "validated_holdout", "paper_trading", "degraded", "retired"]
+TERMINAL = {"rejected_screen", "rejected_validation", "rejected_wf", "rejected_holdout", "rejected_risk",
+            "exploratory_only", "retired"}
+STAGE_ORDER = ["registered", "rejected_screen", "rejected_wf", "rejected_validation", "rejected_risk", "exploratory_only",
+               "validated_wf_biased", "validated_wf", "rejected_holdout", "validated_holdout", "paper_trading",
+               "degraded", "retired"]
 
 
 def load_config():
@@ -132,3 +135,61 @@ def requeue(ids: list[str], reason: str):
         st["promoted"].pop(i, None)
         log_experiment({"hypothesis_id": i, "stage": "requeued", "reason": reason})
     save_state(st)
+
+
+def git_sha() -> str:
+    import os
+    import subprocess
+    if os.environ.get("GITHUB_SHA"):
+        return os.environ["GITHUB_SHA"]
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
+def hypothesis_version(h: dict) -> str:
+    """Hash of the pre-registered definition: any change to strategy, universe, grid, session or fill
+    is a new hypothesis version whose trials count again."""
+    import hashlib
+    keys = ("strategy", "universe", "params", "session", "fill", "benchmark", "train_years")
+    blob = json.dumps({k: h.get(k) for k in keys}, sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()[:12]
+
+
+def record_holdout_access(h: dict, params: dict, engine_version: str):
+    """Append one line per holdout opening. Never edited; earlier openings stay visible."""
+    st = load_state()
+    prior = [o for o in st.get("holdout_openings", []) if o["id"] == h["id"]]
+    row = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "hypothesis_id": h["id"],
+           "hypothesis_version": hypothesis_version(h), "registered": str(h.get("registered", "unknown")),
+           "params_frozen": params, "engine_version": engine_version, "git_sha": git_sha(),
+           "previous_openings": len(prior), "unseen": len(prior) == 0,
+           "holdout_class": "pseudo_historical (period already lived through by designers)"}
+    RES.mkdir(exist_ok=True)
+    with HOLDOUT_LEDGER.open("a") as f:
+        f.write(json.dumps(row, default=str) + "\n")
+
+
+def requeue_for_engine(engine_version: str, reason: str) -> list[str]:
+    """Queue every tested hypothesis for a correction-driven REPLICATION under a new engine version.
+    The grid is unchanged, so its trials (already counted) are not added again; history is kept."""
+    _, hyps = load_config()
+    st = load_state()
+    pend = st.setdefault("replication_pending", {})
+    ids = []
+    for h in hyps:
+        cur = st["status"].get(h["id"])
+        if cur is None or cur in ("blocked_data",) or not h.get("strategy"):
+            continue
+        if st.get("engine_versions", {}).get(h["id"]) == engine_version:
+            continue
+        pend[h["id"]] = {"hypothesis_version": hypothesis_version(h), "engine_version": engine_version,
+                         "previous_stage": cur}
+        st["status"][h["id"]] = "registered"
+        st["promoted"].pop(h["id"], None)
+        log_experiment({"hypothesis_id": h["id"], "stage": "requeued", "reason": reason,
+                        "engine_version": engine_version, "previous_stage": cur})
+        ids.append(h["id"])
+    save_state(st)
+    return ids

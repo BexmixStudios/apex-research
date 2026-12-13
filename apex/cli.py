@@ -19,6 +19,8 @@ def main(argv=None):
     c.add_argument("--max", type=int, default=12)
     sub.add_parser("queue", help="show the research queue")
     sub.add_parser("selftest", help="run the engine on synthetic markets with known answers")
+    rq = sub.add_parser("requeue-engine", help="queue all tested hypotheses for replication under the current engine")
+    rq.add_argument("--reason", default="engine revision")
     a = ap.parse_args(argv)
     registry.RES.mkdir(parents=True, exist_ok=True)
 
@@ -52,6 +54,10 @@ def main(argv=None):
         st = registry.load_state()
         for h in hyps:
             print(f"{registry.priority(h, st):7.4f}  {h['id']:<22} {st['status'].get(h['id'], h.get('status', 'registered')):<20} {h['family']}")
+    elif a.cmd == "requeue-engine":
+        from .backtest import ENGINE_VERSION
+        ids = registry.requeue_for_engine(ENGINE_VERSION, a.reason)
+        print(f"queued {len(ids)} replications under engine {ENGINE_VERSION}")
     elif a.cmd == "selftest":
         import pytest
         sys.exit(pytest.main(["-q", "tests"]))
