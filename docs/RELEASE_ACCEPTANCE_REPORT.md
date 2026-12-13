@@ -49,7 +49,7 @@ All performance figures are **simulated** walk-forward research results, not tra
 | AUD-017 strategies | Confirmed (multiple) | Partly corrected; spec mismatches in backlog as new versions |
 | Red team F1–F14 | 14 findings | F1, F3–F10, F12, F14 fixed; F2 by pre-committed rule; F11, F13 backlog |
 
-No audit finding was rejected outright; four were only partly correct as stated.
+No audit finding was rejected outright; five were only partly correct as stated.
 
 ## C. Engineering results
 

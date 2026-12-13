@@ -36,7 +36,7 @@ rare.
 | AUD-016 | Calendar strategy timing | Partially confirmed | low | Corrected (NYSE session calendar) |
 | AUD-017 | Strategy-specific review | Confirmed (multiple) | high (some) | Partly corrected; rest registered as backlog |
 
-No finding was rejected outright. Four were only partly right, and those differences are noted below.
+No finding was rejected outright. Five (AUD-002, -005, -010, -014, -016) were only partly right, and those differences are noted below.
 
 ## Findings
 
