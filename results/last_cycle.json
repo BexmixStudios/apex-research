@@ -1,24 +1,24 @@
 {
- "date": "2026-12-15",
+ "date": "2026-12-16",
  "ran": [],
  "regime": {
   "production": "rule",
   "rule": {
-   "vol_separation": 0.32621966392869056,
-   "ret_separation": 0.011712708923836928,
+   "vol_separation": 0.32629130735383444,
+   "ret_separation": 0.011791089620334183,
    "counts": {
     "down_hivol": 1271,
     "down_lovol": 361,
-    "up_hivol": 1147,
+    "up_hivol": 1146,
     "up_lovol": 3710
    }
   },
   "challenger_mixture": {
-   "vol_separation": 0.21620928332164172,
-   "ret_separation": 0.015386579989310974,
+   "vol_separation": 0.21622561771890067,
+   "ret_separation": 0.015538799322946467,
    "counts": {
     "calm": 3698,
-    "normal": 1567,
+    "normal": 1566,
     "stressed": 722
    }
   },
@@ -1226,5 +1226,5 @@
   }
  },
  "next_queue": [],
- "seconds": 36.2
+ "seconds": 35.9
 }
