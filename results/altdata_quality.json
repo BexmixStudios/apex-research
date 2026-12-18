@@ -1,84 +1,56 @@
 {
  "BTC-PERPETUAL": {
-  "days": 2787,
+  "days": 2788,
   "first": "2019-05-01",
-  "last": "2026-12-16"
+  "last": "2026-12-17"
  },
  "ETH-PERPETUAL": {
-  "days": 2787,
+  "days": 2788,
   "first": "2019-05-01",
-  "last": "2026-12-16"
+  "last": "2026-12-17"
  },
  "intraday_5m": {
   "SPY": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "QQQ": {
-   "bars": 5121,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "IWM": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "DIA": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "XLK": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "XLF": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "XLE": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "XLV": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "XLY": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "XLI": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "SMH": {
-   "bars": 5121,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "TLT": {
-   "bars": 5121,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "GLD": {
-   "bars": 5119,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   },
   "TQQQ": {
-   "bars": 5121,
-   "first": "2026-09-15",
-   "last": "2026-12-16"
+   "error": "<HTTPError 429: 'Too Many Requests'>"
   }
  }
 }
