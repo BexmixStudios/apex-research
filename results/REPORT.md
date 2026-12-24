@@ -1,14 +1,14 @@
-# APEX research report (2026-12-23)
+# APEX research report (2026-12-24)
 
 _All figures are simulated research results, not trading results._
 
 ## Executive summary
 
 - Hypotheses registered: 44 (6 blocked by data); tested so far: 38
-- Experiments (parameter trials) completed: 131 across 17 cycles
+- Experiments (parameter trials) completed: 131 across 18 cycles
 - Rejected: 38 | passed initial screen: 31 | passed out-of-sample validation: 0 | paper trading: 0
 - Holdout openings (each counted against us): 2
-- Current market regime (rule model): down_hivol
+- Current market regime (rule model): up_hivol
 
 - **Best validated strategy:** none has passed validation yet.
 - Best unvalidated walk-forward result (NOT validated): H019 135.9% CAGR (7.41%/month), rejected because: DSR 0.83 < 0.9 after 98 trials; bootstrap 5th-pct CAGR -3.7% < 0
@@ -78,24 +78,24 @@ Next in queue:
 {
  "production": "rule",
  "rule": {
-  "vol_separation": 0.3260942771750807,
-  "ret_separation": 0.011618405370343865,
+  "vol_separation": 0.3261420915454698,
+  "ret_separation": 0.011629125052130058,
   "counts": {
-   "down_hivol": 1272,
+   "down_hivol": 1274,
    "down_lovol": 361,
    "up_hivol": 1150,
    "up_lovol": 3710
   }
  },
  "challenger_mixture": {
-  "vol_separation": 0.2160972060926263,
-  "ret_separation": 0.015201361501198706,
+  "vol_separation": 0.21604155439979777,
+  "ret_separation": 0.015248598918093737,
   "counts": {
    "calm": 3698,
-   "normal": 1571,
-   "stressed": 722
+   "normal": 1572,
+   "stressed": 723
   }
  },
- "current": "down_hivol"
+ "current": "up_hivol"
 }
 ```
