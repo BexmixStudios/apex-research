@@ -15,10 +15,9 @@
  },
  {
   "symbol": "ADA-USD",
-  "rows": 3334,
+  "rows": 3335,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed",
    "4 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -44,10 +43,10 @@
  },
  {
   "symbol": "AVAX-USD",
-  "rows": 2288,
+  "rows": 2289,
   "ok": true,
   "issues": [
-   "70 rows with missing/non-positive prices removed",
+   "69 rows with missing/non-positive prices removed",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -65,20 +64,17 @@
  },
  {
   "symbol": "BCH-USD",
-  "rows": 3334,
+  "rows": 3335,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed",
    "4 daily moves >50% flagged (check corporate actions)"
   ]
  },
  {
   "symbol": "BTC-USD",
-  "rows": 4483,
+  "rows": 4484,
   "ok": true,
-  "issues": [
-   "1 rows with missing/non-positive prices removed"
-  ]
+  "issues": []
  },
  {
   "symbol": "COST",
@@ -106,10 +102,9 @@
  },
  {
   "symbol": "DOGE-USD",
-  "rows": 3334,
+  "rows": 3335,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed",
    "5 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -127,11 +122,9 @@
  },
  {
   "symbol": "ETH-USD",
-  "rows": 3334,
+  "rows": 3335,
   "ok": true,
-  "issues": [
-   "1 rows with missing/non-positive prices removed"
-  ]
+  "issues": []
  },
  {
   "symbol": "GLD",
@@ -201,10 +194,9 @@
  },
  {
   "symbol": "LINK-USD",
-  "rows": 3334,
+  "rows": 3335,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -222,10 +214,9 @@
  },
  {
   "symbol": "LTC-USD",
-  "rows": 4483,
+  "rows": 4484,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },
@@ -309,11 +300,9 @@
  },
  {
   "symbol": "SOL-USD",
-  "rows": 2451,
+  "rows": 2452,
   "ok": true,
-  "issues": [
-   "1 rows with missing/non-positive prices removed"
-  ]
+  "issues": []
  },
  {
   "symbol": "SOXL",
@@ -481,10 +470,9 @@
  },
  {
   "symbol": "XRP-USD",
-  "rows": 3334,
+  "rows": 3335,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed",
    "5 daily moves >50% flagged (check corporate actions)"
   ]
  }

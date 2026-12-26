@@ -5,7 +5,7 @@ _All figures are simulated research results, not trading results._
 ## Executive summary
 
 - Hypotheses registered: 44 (6 blocked by data); tested so far: 38
-- Experiments (parameter trials) completed: 131 across 20 cycles
+- Experiments (parameter trials) completed: 131 across 21 cycles
 - Rejected: 38 | passed initial screen: 31 | passed out-of-sample validation: 0 | paper trading: 0
 - Holdout openings (each counted against us): 2
 - Current market regime (rule model): up_hivol
@@ -78,8 +78,8 @@ Next in queue:
 {
  "production": "rule",
  "rule": {
-  "vol_separation": 0.32609829356576125,
-  "ret_separation": 0.011633786876186727,
+  "vol_separation": 0.3260985572141806,
+  "ret_separation": 0.011633796771456394,
   "counts": {
    "down_hivol": 1275,
    "down_lovol": 361,
@@ -88,8 +88,8 @@ Next in queue:
   }
  },
  "challenger_mixture": {
-  "vol_separation": 0.21599652316034648,
-  "ret_separation": 0.015215562254556343,
+  "vol_separation": 0.2159961826411272,
+  "ret_separation": 0.015215571698095086,
   "counts": {
    "calm": 3698,
    "normal": 1572,
