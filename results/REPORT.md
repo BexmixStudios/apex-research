@@ -1,11 +1,11 @@
-# APEX research report (2026-12-26)
+# APEX research report (2026-12-29)
 
 _All figures are simulated research results, not trading results._
 
 ## Executive summary
 
 - Hypotheses registered: 44 (6 blocked by data); tested so far: 38
-- Experiments (parameter trials) completed: 131 across 21 cycles
+- Experiments (parameter trials) completed: 131 across 22 cycles
 - Rejected: 38 | passed initial screen: 31 | passed out-of-sample validation: 0 | paper trading: 0
 - Holdout openings (each counted against us): 2
 - Current market regime (rule model): up_hivol
@@ -78,22 +78,22 @@ Next in queue:
 {
  "production": "rule",
  "rule": {
-  "vol_separation": 0.3260985572141806,
-  "ret_separation": 0.011633796771456394,
+  "vol_separation": 0.32605542288137984,
+  "ret_separation": 0.011638600905566992,
   "counts": {
-   "down_hivol": 1275,
+   "down_hivol": 1276,
    "down_lovol": 361,
    "up_hivol": 1150,
    "up_lovol": 3710
   }
  },
  "challenger_mixture": {
-  "vol_separation": 0.2159961826411272,
-  "ret_separation": 0.015215571698095086,
+  "vol_separation": 0.21595084543573576,
+  "ret_separation": 0.015181856025219065,
   "counts": {
    "calm": 3698,
    "normal": 1572,
-   "stressed": 724
+   "stressed": 725
   }
  },
  "current": "up_hivol"
