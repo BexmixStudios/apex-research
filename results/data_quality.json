@@ -1,7 +1,7 @@
 [
  {
   "symbol": "AAPL",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": [
    "1 daily moves >50% flagged (check corporate actions)"
@@ -9,28 +9,29 @@
  },
  {
   "symbol": "ABBV",
-  "rows": 3518,
+  "rows": 3519,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "ADA-USD",
-  "rows": 3337,
+  "rows": 3338,
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed",
+   "1 OHLC inconsistencies repaired",
    "4 daily moves >50% flagged (check corporate actions)"
   ]
  },
  {
   "symbol": "ADBE",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "AMD",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": [
    "1 daily moves >50% flagged (check corporate actions)"
@@ -38,13 +39,13 @@
  },
  {
   "symbol": "AMZN",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "AVAX-USD",
-  "rows": 2291,
+  "rows": 2292,
   "ok": true,
   "issues": [
    "70 rows with missing/non-positive prices removed",
@@ -53,19 +54,19 @@
  },
  {
   "symbol": "AVGO",
-  "rows": 4375,
+  "rows": 4376,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "BAC",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "BCH-USD",
-  "rows": 3337,
+  "rows": 3338,
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed",
@@ -74,40 +75,39 @@
  },
  {
   "symbol": "BTC-USD",
-  "rows": 4486,
+  "rows": 4487,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed",
-   "1 OHLC inconsistencies repaired"
+   "1 rows with missing/non-positive prices removed"
   ]
  },
  {
   "symbol": "COST",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "CRM",
-  "rows": 5665,
+  "rows": 5666,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "CVX",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "DBC",
-  "rows": 5256,
+  "rows": 5257,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "DOGE-USD",
-  "rows": 3337,
+  "rows": 3338,
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed",
@@ -116,19 +116,19 @@
  },
  {
   "symbol": "EEM",
-  "rows": 5965,
+  "rows": 5966,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "EFA",
-  "rows": 6371,
+  "rows": 6372,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "ETH-USD",
-  "rows": 3337,
+  "rows": 3338,
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed"
@@ -136,95 +136,94 @@
  },
  {
   "symbol": "GLD",
-  "rows": 5561,
+  "rows": 5562,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "GOOGL",
-  "rows": 5625,
+  "rows": 5626,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "HD",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "HYG",
-  "rows": 4961,
+  "rows": 4962,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "IEF",
-  "rows": 6143,
+  "rows": 6144,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "ITB",
-  "rows": 5194,
+  "rows": 5195,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "IWM",
-  "rows": 6686,
+  "rows": 6687,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "JNJ",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "JPM",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "KO",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "KRE",
-  "rows": 5161,
+  "rows": 5162,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "LINK-USD",
-  "rows": 3337,
+  "rows": 3338,
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed",
-   "1 OHLC inconsistencies repaired",
    "1 daily moves >50% flagged (check corporate actions)"
   ]
  },
  {
   "symbol": "LLY",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "LQD",
-  "rows": 6143,
+  "rows": 6144,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "LTC-USD",
-  "rows": 4486,
+  "rows": 4487,
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed",
@@ -233,93 +232,94 @@
  },
  {
   "symbol": "MA",
-  "rows": 5180,
+  "rows": 5181,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "META",
-  "rows": 3673,
+  "rows": 3674,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "MRK",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "MSFT",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "NFLX",
-  "rows": 6189,
+  "rows": 6190,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "NVDA",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "ORCL",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "PEP",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "PG",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "QQQ",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "SHY",
-  "rows": 6143,
+  "rows": 6144,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "SLV",
-  "rows": 5199,
+  "rows": 5200,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "SMH",
-  "rows": 6681,
+  "rows": 6682,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "SOL-USD",
-  "rows": 2454,
+  "rows": 2455,
   "ok": true,
   "issues": [
-   "1 rows with missing/non-positive prices removed"
+   "1 rows with missing/non-positive prices removed",
+   "1 OHLC inconsistencies repaired"
   ]
  },
  {
   "symbol": "SOXL",
-  "rows": 4226,
+  "rows": 4227,
   "ok": true,
   "issues": [
    "1 daily moves >50% flagged (check corporate actions)"
@@ -327,167 +327,166 @@
  },
  {
   "symbol": "SPXL",
-  "rows": 4563,
+  "rows": 4564,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "SPY",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "TLT",
-  "rows": 6143,
+  "rows": 6144,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "TMF",
-  "rows": 4453,
+  "rows": 4454,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "TQQQ",
-  "rows": 4245,
+  "rows": 4246,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "TSLA",
-  "rows": 4150,
+  "rows": 4151,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "UNH",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "UPRO",
-  "rows": 4404,
+  "rows": 4405,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "USO",
-  "rows": 5212,
+  "rows": 5213,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "UUP",
-  "rows": 4989,
+  "rows": 4990,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "V",
-  "rows": 4724,
+  "rows": 4725,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "VNQ",
-  "rows": 5597,
+  "rows": 5598,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "WMT",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XBI",
-  "rows": 5256,
+  "rows": 5257,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLB",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLC",
-  "rows": 2143,
+  "rows": 2144,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLE",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLF",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLI",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLK",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLP",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLRE",
-  "rows": 2821,
+  "rows": 2822,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLU",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLV",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XLY",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XOM",
-  "rows": 6787,
+  "rows": 6788,
   "ok": true,
   "issues": []
  },
  {
   "symbol": "XRP-USD",
-  "rows": 3337,
+  "rows": 3338,
   "ok": true,
   "issues": [
    "1 rows with missing/non-positive prices removed",
-   "1 OHLC inconsistencies repaired",
    "5 daily moves >50% flagged (check corporate actions)"
   ]
  }
