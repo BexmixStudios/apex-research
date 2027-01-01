@@ -1,25 +1,25 @@
 {
- "date": "2026-12-31",
+ "date": "2027-01-01",
  "ran": [],
  "regime": {
   "production": "rule",
   "rule": {
-   "vol_separation": 0.32597986371857096,
-   "ret_separation": 0.011630287556530814,
+   "vol_separation": 0.32596606231131653,
+   "ret_separation": 0.011607610046502924,
    "counts": {
     "down_hivol": 1277,
     "down_lovol": 361,
-    "up_hivol": 1151,
+    "up_hivol": 1152,
     "up_lovol": 3710
    }
   },
   "challenger_mixture": {
-   "vol_separation": 0.21582410394967605,
-   "ret_separation": 0.015181789177710348,
+   "vol_separation": 0.21576185607287685,
+   "ret_separation": 0.015210207804651071,
    "counts": {
     "calm": 3698,
     "normal": 1572,
-    "stressed": 727
+    "stressed": 728
    }
   },
   "current": "down_hivol"
@@ -1226,5 +1226,5 @@
   }
  },
  "next_queue": [],
- "seconds": 41.4
+ "seconds": 41.6
 }
