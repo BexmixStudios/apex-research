@@ -1,13 +1,13 @@
 {
  "BTC-PERPETUAL": {
-  "days": 2802,
+  "days": 2803,
   "first": "2019-05-01",
-  "last": "2026-12-31"
+  "last": "2027-01-01"
  },
  "ETH-PERPETUAL": {
-  "days": 2802,
+  "days": 2803,
   "first": "2019-05-01",
-  "last": "2026-12-31"
+  "last": "2027-01-01"
  },
  "intraday_5m": {
   "SPY": {
